@@ -56,7 +56,7 @@ void main(){vec3 d=normalize(uCam*vec3((v*2.-1.)*uTan,-1.));vec3 c=sky(d,0.);flo
 // the wave: a baked overturning surface, blended between a soft and a hollow version
 const VWAVE=HEAD+`
 layout(location=0)in float aU;layout(location=1)in vec4 aP;layout(location=2)in vec3 aNA;layout(location=3)in vec3 aNB;layout(location=4)in vec4 aA;layout(location=5)in vec4 aB;layout(location=6)in float aR;
-uniform mat4 uVP;uniform vec3 uEye;uniform float uH,uHol,uMix,uAmp,uXc,uLab,uT;uniform sampler2D uTex;
+uniform mat4 uVP;uniform vec3 uEye;uniform float uH,uHol,uMix,uAmp,uXc,uLab,uT;uniform sampler2D uTex,uSea;
 out vec3 P,N;out vec2 L;out vec4 A;out float R,U;
 void main(){
   vec2 q=mix(aP.zw,aP.xy,uMix);vec3 n=mix(aNB,aNA,uMix);n/=max(length(n),1e-3);A=mix(aB,aA,uMix);
@@ -64,10 +64,8 @@ void main(){
   float y=q.y*uH*uAmp;n=vec3(n.x*uAmp,n.y+(1.-uAmp)*.02,n.z*uAmp);n/=max(length(n),1e-3);
   // living water: long swell and slow bumps carried by the flow
   float far=smoothstep(1.5,9.,abs(q.x))*smoothstep(44.,30.,abs(q.x));
-  y+=far*(.22*sin(L.x*.0429515+L.y*.0859029+uT*.85)+.15*sin(L.x*-.1104466+L.y*.1288544+1.7+uT*1.15)+.07*sin(L.x*.3067962+L.y*.2270291+uT*1.7));
-  { // tilt the light with the swell
-   float a=L.x*.0429515+L.y*.0859029+uT*.85,b=L.x*-.1104466+L.y*.1288544+1.7+uT*1.15,c=L.x*.3067962+L.y*.2270291+uT*1.7;
-   vec2 d=.22*cos(a)*vec2(.0429515,.0859029)+.15*cos(b)*vec2(-.1104466,.1288544)+.07*cos(c)*vec2(.3067962,.2270291);n=normalize(n+far*vec3(-d.x,0.,d.y));}
+  float ga=L.x*.0429515+L.y*.0859029+uT*.85;vec4 sw=textureLod(uSea,L/64.,1.);y+=far*(.20*sin(ga)+1.1*sw.r);
+  {vec2 d=.20*cos(ga)*vec2(.0429515,.0859029)+1.1*sw.gb;n=normalize(n+far*vec3(-d.x,0.,d.y));} // tilt the light with the swell
   float b=textureLod(uTex,L*vec2(1./64.,1./64.),2.).a-.5;vec3 p=vec3(x,y,-q.x*uH)+n*b*uH*.06*(1.-far)*smoothstep(1.2,.2,abs(q.y-.45));
   // ragged lip
   float lip=smoothstep(9.8,11.3,aR)*smoothstep(13.4,12.,aR)*smoothstep(2.,-.4,aU)*uHol;
@@ -76,7 +74,7 @@ void main(){
 
 const FWAVE=HEAD+SKYFN+`
 in vec3 P,N;in vec2 L;in vec4 A;in float R,U;out vec4 o;
-uniform vec3 uEye,uAbs,uSca,uBody;uniform float uH,uT,uHol,uAmp,uWet,uForm;uniform sampler2D uTex;
+uniform vec3 uEye,uAbs,uSca,uBody;uniform float uH,uT,uHol,uAmp,uWet,uForm;uniform sampler2D uTex,uSea,uFm;uniform vec2 uFo;
 void main(){
   vec3 V=uEye-P;float D=length(V);V/=D;vec3 n0=N/max(length(N),1e-3);
   float Tk=max(A.x,0.)*uH*uAmp,ao=mix(1.,clamp(A.y,0.,1.),uAmp),fm=A.w,yy=P.y/uH;
@@ -86,6 +84,9 @@ void main(){
   
   vec2 r=mix(texture(uTex,u1).xy,texture(uTex,u1*vec2(1.,.25)+.11).xy,face)-.5;r=r*.62+(mix(texture(uTex,u2.yx+.37).xy,texture(uTex,u2.yx*vec2(2.,.4)).xy,face)-.5)*.44;
   float dl=exp(-D*.035);r+=(texture(uTex,u3).xy-.5)*.34*dl;
+  // wind chop on two scales, from the same sea the board floats on
+  vec2 s1=texture(uSea,L/64.).gb,s2=texture(uSea,vec2(L.x*.8+L.y*.6,L.y*.8-L.x*.6)/17.+.37).gb,s3=texture(uSea,vec2(L.x*.6-L.y*.8,L.y*.6+L.x*.8)/5.3+.11).gb;
+  r=r*.60-(s1*1.5*exp(-D*.004)+vec2(s2.x*.8-s2.y*.6,s2.y*.8+s2.x*.6)*2.5*exp(-D*.018)+vec2(s3.x*.6+s3.y*.8,s3.y*.6-s3.x*.8)*2.3*dl)*mix(1.,.55,face);
   r*=mix(.62,.34,face)*mix(1.,.45,smoothstep(120.,900.,D));
   vec3 tx=vec3(1.,0.,0.)-n0*n0.x;tx/=max(length(tx),1e-3);vec3 tz0=tx,ty=cross(n0,tx);
   vec3 n=normalize(n0+tx*r.x+ty*r.y);if(dot(n,V)<.02)n=normalize(n+V*(.03-dot(n,V)));
@@ -114,6 +115,9 @@ void main(){
   // foam: lace, whitewater and the broken lip
   vec4 f1=texture(uTex,L/8.),f2=texture(uTex,L/vec2(3.2,3.2)+.21),big=texture(uTex,L/64.+.13);
   vec4 f3=texture(uTex,L/.8+.4);float near=exp(-D*.16);float lace=f1.b*.60+f2.b*.40+(f3.b-.35)*.30*near;
+  vec2 fuv=(L-uFo)/128.+.5,fe=abs(fuv-.5);float old=texture(uFm,fuv).r*smoothstep(.5,.42,max(fe.x,fe.y));
+  // foam ages: thick white, then lace, then streaks drawn out by the flow
+  float str=texture(uTex,L*vec2(1./3.,1./22.)+.6).a;fm=max(fm,old*mix(.52+.42*str,.98,smoothstep(.45,.95,old)));
   float m=fm+(big.a-.5)*.34*smoothstep(.0,.25,fm+.1)+.10*smoothstep(.5,.75,big.a)*(.4+face)*smoothstep(3.,-1.,U-5.);
   m+=smoothstep(10.2,11.4,R)*smoothstep(12.9,12.1,R)*smoothstep(1.4,-.3,U)*(.28+.35*uHol)*step(U,2.)*uForm;
   m=clamp(m,0.,1.15);
@@ -128,37 +132,6 @@ void main(){
   // air
   float hz=1.-exp(-pow(D/1100.,1.35));vec3 hd=-V;hd.y=max(hd.y,.012);c=mix(c,sky(hd,3.),hz);
   o=vec4(ok(c,uBody),1.);}`;
-
-// surfer and board, one smooth signed distance body
-const FMAN=HEAD+SKYFN+`in vec2 v;out vec4 o;uniform mat3 uCam;uniform vec2 uTan,uDep;uniform float uPxA;uniform vec3 uEye,uC,uF,uNn,uRr,uLit,uAmb,uBnc;uniform vec4 A[16],B[16];uniform vec3 uBox;
-float cap(vec3 p,vec4 a,vec4 b){vec3 pa=p-a.xyz,ba=b.xyz-a.xyz;float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-5),0.,1.);return length(pa-ba*h)-mix(a.w,b.w,h);}
-float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
-float board(vec3 p){vec3 q=p-uC;vec3 l=vec3(dot(q,uF),dot(q,uNn),dot(q,uRr));float x=l.x/.95;
-  l.y-=.075*x*x*(x>0.?1.5:.55)-.0;float w=.262*pow(max(1.-pow(abs(x+.06),2.5),0.),.62)*(x>0.?1.-.18*x*x:1.);
-  vec2 d=vec2(abs(l.z)-w+.02,abs(l.y)-.012);return max((length(max(d,0.))+min(max(d.x,d.y),0.)-.02),abs(l.x)-.94)*.8;}
-float body(vec3 p){float d=1e3;for(int i=0;i<16;i++)d=sm(d,cap(p,A[i],B[i]),i==14?.012:.045);return d;}
-float map(vec3 p){return min(body(p),board(p));}
-void main(){
-  vec3 rd=normalize(uCam*vec3((v*2.-1.)*uTan,-1.));vec3 oc=uEye-uBox;float b=dot(oc,rd),c=dot(oc,oc)-2.4,h=b*b-c;if(h<0.)discard;
-  h=sqrt(h);float t=max(-b-h,.05),e=-b+h,d=1.,m=1e3,tm=t,al8=1.;for(int i=0;i<56;i++){d=map(uEye+rd*t);if(d/t<m){m=d/t;tm=t;}if(d<.0009*t||t>e)break;t+=d;}
-  if(d>.0009*t||t>e){al8=1.-m/(uPxA*1.1);if(!(al8>.1&&al8<=1.))discard;t=tm;} // soft pixel at the outline
-  vec3 p=uEye+rd*t;vec2 k=vec2(1,-1)*.0025;
-  vec3 n=k.xyy*map(p+k.xyy)+k.yyx*map(p+k.yyx)+k.yxy*map(p+k.yxy)+k.xxx*map(p+k.xxx);n=dot(n,n)>1e-14?normalize(n):-rd;
-  float bd=board(p),by=body(p);vec3 al;float gl;
-  if(bd<by){vec3 q=p-uC;float x=dot(q,uF),z=dot(q,uRr);al=vec3(.93,.90,.82);al=mix(al,vec3(.05,.23,.34),smoothstep(.012,.0,abs(abs(z)-.10+x*.03)-.018)*step(x,.7));al=mix(al,vec3(.95,.42,.20),smoothstep(-.62,-.64,x));al=mix(al,al*.35,smoothstep(.006,.003,abs(z)));gl=.75;}
-  else{int id=0;float mm=1e3;for(int i=0;i<16;i++){float f=cap(p,A[i],B[i]);if(f<mm){mm=f;id=i;}}
-    al=vec3(.022,.030,.042);gl=.45;                       // wetsuit
-    if(id==1||id==3||id==6)al=vec3(.030,.052,.075);
-    if(id==5||id==8||id==11||id==14){al=vec3(.56,.32,.20);gl=.3;} // hands, feet, neck and face
-    if(id==2){al=vec3(.56,.32,.20);gl=.3;}
-    if(id==12){al=vec3(.10,.055,.03);gl=.6;}}
-  float nl=clamp(dot(n,uSun),0.,1.),wr=clamp(dot(n,uSun)*.6+.4,0.,1.),fr=pow(1.-clamp(dot(n,-rd),0.,1.),4.);
-  float ao=clamp(map(p+n*.09)/.09,.25,1.);
-  vec3 col=al*(uLit*(nl*.95+wr*.12)+uAmb*(.5+.5*n.y)*ao+uBnc*(.55-.45*n.y)*ao);
-  vec3 r=reflect(rd,n);col+=gl*(uLit*(pow(max(dot(r,uSun),0.),70.)*2.2)+uAmb*fr*.45*ao);
-  col+=uLit*fr*pow(clamp(dot(rd,uSun),0.,1.),2.)*.42;     // sun wrapping round the edges
-  float zv=t*dot(rd,-uCam[2]);gl_FragDepth=clamp((uDep.x*-zv+uDep.y)/zv*.5+.5,0.,1.);
-  o=vec4(ok(col,al*.2),al8);}`;
 
 // spray, mist and boil: positions come from the seed and the clock
 const VPART=HEAD+`layout(location=0)in vec4 aS;layout(location=1)in vec4 aD;uniform mat4 uVP;uniform vec3 uEye;uniform float uH,uT,uHol,uVp,uPx,uKind,uAmp,uCurl;out vec4 C;out float Q;

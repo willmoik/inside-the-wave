@@ -41,8 +41,15 @@ Then open `http://localhost:8000`. Phones only share tilt over HTTPS, so test th
 - `index.html`, `css/style.css`: the page and its overlays
 - `js/wave.js`: the shape of the wave, and how much water the light passes through
 - `js/shaders.js`: water, sky, surfer, spray and post-processing
+- `js/surfer.js`: the surfer's body, packed
+- `js/body.js`: skeleton, limb solving, ragdoll and the board's shape
+- `js/sea.js`: wind swell (FFT) and the foam map
 - `js/game.js`: physics, camera, sound, controls, tilt and the TV link
 - `vendor/`: PeerJS and qrcode-generator, both MIT licensed
 - `window.awe` holds debugging hooks
 
 Hosted with GitHub Pages from the root of `main`.
+
+## Credits
+
+The surfer is made from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base body, released as CC0 (public domain).
