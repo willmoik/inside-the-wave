@@ -1,5 +1,7 @@
 # Inside the wave
 
+Play it: https://willmoik.github.io/inside-the-wave/
+
 A browser surf sim. Float in the lineup, paddle into a set wave, and ride inside the barrel with the sun coming through the water.
 
 It runs on WebGL 2 with no build step and no framework.
