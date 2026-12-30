@@ -270,7 +270,7 @@ const say=(t,id)=>{const e=$('say');if(e.dataset.t!==t){e.dataset.t=t;e.style.op
 let endLine='';function ends(k){const b=S.best,m=S.made;rides++;if(m>1.5)big=min(6,big+1);if(k==2)big=max(0,big-1);
   try{if(S.t>9&&k!=2){{const q=tilting()?'tilt':'ride';learned[q]=(learned[q]||0)+1}localStorage.setItem('awe-learned2',JSON.stringify(learned))}}catch(e){}
   endLine=k==2?(S.why||'Under')+(b>1?`. ${b.toFixed(1)} seconds in there`:''):m>1?`${m.toFixed(1)} seconds in the barrel, and out`:k==3?'You outran it and it left you. Stay close to the curl':k==1?'It let you go all the way':'Out the back'}
-let trans=0;function after(){if(trans)return;trans=.001}
+let trans=0,fresh_=0;function after(){if(trans)return;trans=.001;fresh_=0}
 // the sun moves on a little with every wave
 function light(n){const x=(n*.5)%4,i=floor(x),k=x-i,a=DAYS[i],b=DAYS[(i+1)%4],o={};for(const q in a)o[q]=Array.isArray(a[q])?mix3(a[q],b[q],k):typeof a[q]=='number'?lerp(a[q],b[q],k):a[q];o.seed=a.seed+n*.37;setDay(o)}
 function next(){startSet();light(nth-1);wetLens=0}
@@ -411,7 +411,7 @@ function advance(dt){
   // time stretches inside the barrel
   slow=damp(slow,phase=='drop'?lerp(1,.58,S.tube):1,3,dt);const run=dt*slow,n=Math.max(1,Math.ceil(run*110));for(let i=0;i<n;i++)step(run/n);
   for(const p of drops){p.t+=dt*slow;const h=dt*slow;p.v[1]-=7*h;p.v=p.v.map(v=>v*(1-1.1*h));p.p=add(p.p,p.v,h);if(p.sea){if(phase!='title')p.p[2]+=c0*h;p.p[0]-=(phase=='wait'?S.pv||0:vp)*h}else p.p[0]-=vp*.35*h}for(let i=drops.length;i--;)if(drops[i].t>drops[i].l)drops.splice(i,1);if(drops.length>500)drops.splice(0,drops.length-500);
-  if(trans){trans+=dt;if(trans<1.1)fade=max(fade,sm(0,1.1,trans));else if(!trans.done&&fade>.99&&phase!='wait')next();if(trans>1.35){fade=sm(2.9,1.35,trans);if(trans>2.9){trans=0;fade=0}}}
+  if(trans){trans+=dt;if(trans<1.1)fade=max(fade,sm(0,1.1,trans));else if(!fresh_){fresh_=1;fade=1;next()}if(trans>1.35){fade=sm(2.9,1.35,trans);if(trans>2.9){trans=0;fade=0}}}
   wetLens=damp(wetLens,0,phase=='wait'?1.2:1,dt);awe=damp(awe,phase=='drop'?min(1,.35+.65*S.tube+.3*(S.flow||0)):phase=='over'?.8*sm(4.5,0,tPhase)+.2:phase=='wait'?.15+.3*sm(60,5,S.label-lab):.2,.9,dt);
   expo=damp(expo,1+.22*S.tube,1.6,dt);camera(dt);pose(dt);draw(dt);words();widget();mix(dt)}
 async function boot(){
