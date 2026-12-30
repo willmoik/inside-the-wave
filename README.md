@@ -47,3 +47,5 @@ Then open `http://localhost:8000`. Phones only share tilt over HTTPS, so test th
 - `js/game.js`: physics, camera, sound, controls, tilt and the TV link
 - `vendor/`: PeerJS and qrcode-generator, both MIT licensed
 - `window.awe` holds debugging hooks
+
+Hosted with GitHub Pages from the root of `main`.
