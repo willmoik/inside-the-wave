@@ -71,8 +71,10 @@ let wv=null,nth=0,big=0;
 // every wave is its own shape: how tall, how fast it runs, where it opens and where it shuts
 function newWave(){const H=cl(3.15+big*.32+rnd(-.12,.2),2.9,5.2),w={H,peel:10.75*Math.pow(H/3.4,.5)*rnd(.97,1.04),plan:[],len:0};let t=0;const n=3+floor(random()*2);
   for(let i=0;i<n;i++){const a=rnd(6.5,10.5);w.plan.push([t,t+a,rnd(.88,1)]);t+=a;if(i<n-1){const b=rnd(3.2,5);w.plan.push([t,t+b,rnd(.14,.3)]);t+=b}}w.len=t;nth++;return w}
-function startSet(){wv=newWave();Hw=wv.H;lab=0;ride=null;S.label=66;amp=.5;hol=0;form=0;xc=random()*200;c0=sqrt(1.2*2*G*Hw);S.u=6.8*Hw;Object.assign(S,{vx:0,vs:0,th:0,om:0,t:0,tubeT:0,best:0,tube:0,hit:0,lean:0,w:0,aim:0,was:0,made:0,held:0,far:0,why:'',wd:0,n0:0,flow:0});phase='wait';tPhase=0;curlOn=0;wake.length=0;S.r=rowAt(S.u,S.label);cam.cut=1}
-function catchIt(){phase='drop';tPhase=0;S.t=0;ride={on:0,t0:0};S.vx=1.8;S.th=-1.15;S.aim=-.95;S.commit=0;const f=frame(S.u,S.r);S.vs=c0*sqrt(max(1-f.p.y/Hw*KAP,.12))*.75;ox=px;oy=py;inp.x=inp.y=0;keys();if(role==''&&TL.on)flatten();swellSound()}
+function startSet(){wv=newWave();Hw=wv.H;lab=0;ride=null;S.label=66;amp=.5;hol=0;form=0;xc=random()*200;c0=sqrt(1.2*2*G*Hw);S.u=6.8*Hw;Object.assign(S,{vx:0,vs:0,th:0,om:0,t:0,tubeT:0,best:0,tube:0,hit:0,lean:0,w:0,aim:0,was:0,made:0,held:0,far:0,why:'',wd:0,n0:0,flow:0,glide:0,miss:0,dig:0,hang:0,lift:0});phase='wait';tPhase=0;curlOn=0;wake.length=0;S.r=rowAt(S.u,S.label);cam.cut=1}
+function catchIt(){phase='drop';tPhase=0;S.t=0;ride={on:0,t0:0};S.vx=1.8;S.th=-1.15;S.aim=-.95;S.commit=0;const f=frame(S.u,S.r);S.vs=c0*sqrt(max(1-f.p.y/Hw*KAP,.12))*.75;ox=px;oy=py;inp.x=inp.y=0;S.yt=0;S.dth=0;S.dig=0;S.hang=0;S.miss=0;keys();swellSound()}
+// how well the board is set to be picked up: nose down, flat across, pointing with the wave
+const entry=a=>sm(4,9,a[1]*57.3)*sm(.75,.5,abs(a[2]))*sm(.7,.45,abs(a[0]));
 function step(dt){
   T+=dt;if(phase!='title')lab+=c0*dt;tPhase+=dt;S.t+=dt;
   if(phase=='title'||phase=='wait'){
@@ -80,7 +82,7 @@ function step(dt){
     const near=sm(70,20,S.label-lab);amp=phase=='title'?0:lerp(.5,1,near)*sm(0,3,tPhase);if(S.paddle>.02){const v=S.paddle*(1.9+.9*sin(T*STROKE*2)**2);xc+=v*.88*dt;S.pv=v*.88;S.label+=v*.47*dt;paddleWake(dt)}S.r=rowAt(S.u,S.label-lab);const p=get(S.u,S.r);S.v=0;
     S.paddle=damp(S.paddle||0,inp.down&&phase=='wait'?1:0,3,dt);
     
-    if(phase=='wait'){if(p.y>Hw*.50&&S.label-lab>0&&S.paddle>.25)return catchIt();if(S.label-lab<-30&&!trans)after()}
+    if(phase=='wait'){const lift=p.y/Hw,A=inp.a,up_=S.label-lab>0;S.lift=lift;if(!A){if(lift>.50&&up_&&S.paddle>.25)return catchIt()}else if(up_&&lift>.1){const d=A[1]*57.3,on=S.paddle>.25;S.glide=damp(S.glide||0,on?entry(A):0,5,dt);S.miss=!on?3:abs(A[2])>.6||abs(A[0])>.55?2:d<6?1:S.miss||1;S.dig=on&&d>33?(S.dig||0)+dt:0;if(S.dig>.3&&lift>.3)return wipe('Too steep. The nose dug in');if(lift>.46&&S.glide>.5)return catchIt()}else if(!up_)S.glide=0;if(S.label-lab<-30&&!trans)after()}
     return}
   if(phase=='under'){S.held+=dt*(inp.down?.4:1);if(S.held>5)after();return}
   if(phase=='over'){ // you have flicked off the back and drift as the wave runs on
@@ -93,31 +95,32 @@ function step(dt){
   curlOn=damp(curlOn,1,1.2,dt);xc+=vp*dt;
   const f=frame(S.u,S.r),yh=f.p.y/Hw,up=c0*sqrt(max(1-yh*KAP,.10)),uh=S.u/Hw,inTube=tubeAt(S.u);
   // your weight on the board. Forward: faster, longer turns. Back: slower, tighter turns. Side to side: lean on that rail
-  S.w=damp(S.w,inp.y,8,dt);S.wd=damp(S.wd||0,inp.y,3,dt);S.n0=damp(S.n0||0,inp.y,1.1,dt);
-  const nose=cl((inp.y-S.n0)*1.3,-1,1); // the rock itself, with any steady lean taken out
-  S.lean=damp(S.lean,inp.x,11,dt);const fwd=cl(S.w),back=cl(-S.w),mag=abs(S.lean);S.idle=mag+fwd+back>.12?0:(S.idle||0)+dt;const flat=sm(3,6,S.idle); // stand there flat-footed and the board bogs
+  const tl=!!inp.a;S.w=damp(S.w,inp.y,tl?18:8,dt);S.wd=damp(S.wd||0,inp.y,3,dt);S.n0=damp(S.n0||0,inp.y,1.1,dt);
+  const nose=cl((inp.y-S.n0)*(tl?2.1:1.3),-1,1); // the rock itself, with any steady lean taken out
+  S.lean=damp(S.lean,inp.x,tl?26:11,dt);const fwd=cl(S.w),back=cl(-S.w),mag=abs(S.lean);S.idle=mag+fwd+back>.12?0:(S.idle||0)+dt;const flat=tl?sm(1.1,2.8,S.idle):sm(3,6,S.idle); // stand there flat-footed and the board bogs
   const turn=(1.75+1.75*back-.95*fwd)*sm(1.5,8,S.v+3)*lerp(1,.8,inTube);S.aim+=S.lean*turn*dt;
+  const yw=tl?(inp.h||0)*1.6*sm(1.1,2,t):0,dy=cl(yw-(S.yt||0),-9*dt,9*dt);S.yt=(S.yt||0)+dy;S.aim+=dy;
   // with your weight centred the board runs straight and settles: slowly down an open face, toward the middle in the tube
-  const settle=inTube>.25?cl((.31-yh)*2.2,-.6,.6):cl((.08-yh)*.7,-.22,.10);S.aim+=(settle-S.aim)*(1-cl(mag*1.6))*lerp(.75,2.1,inTube)*dt;
-  S.commit=yh>.80&&S.lean>.5&&uh>.7?S.commit+dt:0;
+  const settle=inTube>.25?cl((.31-yh)*2.2,-.6,.6):cl((.08-yh)*.7,-.22,.10);S.aim+=(settle+S.yt-S.aim)*(1-cl(mag*1.6))*lerp(tl?2.4:.75,tl?2.8:2.1,inTube)*dt;
+  S.commit=yh>.80&&(S.lean>.5||S.yt>.85)&&uh>.7?S.commit+dt:0;
   if(inTube>.25)S.aim=cl(S.aim,-.95,min(.95,(TS[floor(S.r)]-14.7)*.6));                 // the ceiling is right there
   else if(yh>.80&&(S.commit<.6||t<4))S.aim=min(S.aim,(.93-yh)*6);                    // the lip turns you unless you commit
   if(hol>.4&&uh<1.4&&(S.commit<.6||t<4))S.aim=min(S.aim,(TS[floor(S.r)]-14.2)*.6);
   S.aim=cl(S.aim,-2.75,1.5);if(yh<.09&&S.aim<0&&S.aim>-1.3)S.aim+=(.05-S.aim)*3.2*dt;     // the flats turn you back along the wave
   // rocking tips the board down the face and back up it, so the rhythm that works is the one the board can follow
-  const aim=S.aim-(yh>.76?max(0,nose):nose)*.46*(1-inTube)*sm(1.6,3,t);
-  let rx=S.vx,ry=S.vs-up,s=hypot(rx,ry)+.01;const wantTh=atan2(sin(aim)*s-up,cos(aim)*s),rate=(1.6+min(s,16)*.17)*(1+.5*back-.25*fwd);
-  let d=wantTh-S.th;while(d>PI)d-=2*PI;while(d<-PI)d+=2*PI;S.om+=(cl(d*6,-rate,rate)-S.om)*min(1,dt*9);S.th+=S.om*dt;
+  const aim=S.aim-(yh>.76?max(0,nose):nose)*(tl?.58:.46)*(1-inTube)*sm(1.6,3,t);
+  let rx=S.vx,ry=S.vs-up,s=hypot(rx,ry)+.01;const wantTh=atan2(sin(aim)*s-up,cos(aim)*s),agree=tl?cl(S.lean*Math.sign(S.om)*sm(.2,.8,abs(S.om)),-1,1):0,rate=(1.6+min(s,16)*.17)*(1+.5*back-.25*fwd)*(1+.35*agree);
+  let d=wantTh-S.th;while(d>PI)d-=2*PI;while(d<-PI)d+=2*PI;S.dth=d;S.om+=(tl?cl(d*9,-rate*1.3,rate*1.3)-S.om:cl(d*6,-rate,rate)-S.om)*min(1,dt*(tl?18:9));S.th+=S.om*dt;
   const hx=cos(S.th),hy=sin(S.th),al=rx*hx+ry*hy,sd=-rx*hy+ry*hx,grip=46*(1-.45*back*mag),lat=cl(-sd*11,-grip,grip);
-  const kb=cl(-S.wd)*(1-.75*(S.flow||0)),k=.0215*(1+3.1*kb*kb+.5*kb)*(1-.50*cl(S.wd))*(1+1.5*sm(.12,.02,yh)*(t>3?1:0)+.9*flat)*lerp(1,.8,inTube),D=k*al*abs(al)+abs(lat)*.024;
+  const kb=cl(-S.wd)*(1-.75*(S.flow||0)),k=.0215*(1+3.1*kb*kb+.5*kb)*(1-.50*cl(S.wd))*(1+1.5*sm(.12,.02,yh)*(t>3?1:0)+.9*flat+2.6*max(0,-agree))*lerp(1,.8,inTube),D=k*al*abs(al)+abs(lat)*.024;
   S.vx+=(-D*hx-lat*hy)*dt;S.vs+=(-D*hy+lat*hx-G*f.sl)*dt;
   // legs: pressing through the bottom of a turn, and again over the top, turns rhythm into speed
   // the same work done at the wrong moment takes speed away, so aimless wiggling cannot win
-  const beat=S.om*(sm(.62,.15,yh)-sm(.42,.75,yh));if(abs(beat)>.12&&back<.4)S.vx+=cl(beat,-1.6,1.6)*(beat<0?1:sm(17,11,S.v))*3.4*max(hx,.2)*dt;
+  const beat=S.om*(sm(.62,.15,yh)-sm(.42,.75,yh));if(abs(beat)>.12&&back<.4)S.vx+=(tl?.4:1)*cl(beat,-1.6,1.6)*(beat<0?1:sm(17,11,S.v))*3.4*max(hx,.2)*dt;
   // pumping: press the nose as you fall from the top of the face, lift it as you rise off the bottom
-  const fall=cl(-S.vs/3,-1,1),match=nose*fall,spot=fall>0?sm(.20,.46,yh):sm(.68,.36,yh),work=match>0?match*spot:match*1.2,near=sm(6.5,2,abs(uh))*(1-inTube)*sm(1.6,3,t);
+  S.va=damp(S.va||0,(S.vs-(S.vp??S.vs))/dt,9,dt);S.vp=S.vs;const fall=cl(tl?-(S.vs+.22*S.va)/2.2:-S.vs/3,-1,1),match=nose*fall,spot=fall>0?sm(.20,.46,yh):sm(.68,.36,yh),work=match>0?match*spot:match*1.2,near=sm(6.5,2,abs(uh))*(1-inTube)*sm(1.6,3,t);
   S.flow=cl((S.flow||0)+(work>.08?work*1.5:work*2.2-.16)*dt*near-(1-near)*.5*dt);
-  S.vx+=work*(work>0?(3.4+11*S.flow)*sm(18.5,13,S.v):4.6)*near*max(hx,.2)*dt;
+  S.vx+=work*(work>0?(tl?4.6+19*S.flow:3.4+11*S.flow)*sm(18.5,13,S.v):4.6)*near*max(hx,.2)*dt;
   if(t<1.5)S.vs-=dt*lerp(7,0,t/1.5);                                             // the drop
   // gravity wins over the pull of the lip unless you mean to go over it
   S.vs-=dt*(inTube*max(0,yh-.42)*46+(hol>.4&&uh<1.5&&S.commit<.6?max(0,15-TS[floor(S.r)])*22:0));S.vx=max(S.vx,-7);S.slide=max(0,abs(sd*11)-grip);
@@ -126,10 +129,13 @@ function step(dt){
   S.tube=damp(S.tube,uh<-.55&&uh>-6&&hol>.4&&inTube>.25?1:0,5,dt);if(S.tube>.5){S.tubeT+=dt;S.best=max(S.best,S.tubeT);S.was=1}else if(S.was&&uh>-.45){S.was=0;wetLens=1;if(S.tubeT>.8){spit();S.made=max(S.made,S.tubeT);S.vx+=1.2}S.tubeT=0}
   // the parts of the sim that hurt
   const tt=TS[floor(S.r)];
+  if(tl){const d=inp.a[1]*57.3;S.cue=0;
+    if(t<.75){S.hang=d<2.5?S.hang+dt:0;if(S.hang>.3){phase='over';tPhase=0;S.label=lab+get(S.u,S.r).tau;ends(1);endLine='You levelled off too soon and it left without you';return}}
+    if(t>1.1){const deep=yh<.2&&d>14&&S.th<-.12;S.dig=max(0,S.dig+dt*(deep?1:-2));S.cue=deep||t<2.4&&yh<.4&&d>9?1:0;if(S.dig>.42)return wipe('The nose went under. Lift it as you reach the bottom')}}
   if(t>3){
     if(uh<-.8&&hol>.4){const head=add(f.pos,f.n,lerp(1.25,.8,S.crouch));let m=9;for(let r=rowOf(10.8);r<rowOf(13.6);r+=1){const L=get(S.u,r);m=min(m,hypot(L.q+head[2],L.y-head[1]))}S.hit=max(0,S.hit+dt*(m<.24?1.5:-.7))}else S.hit=max(0,S.hit-dt);
     if(S.hit>.45||uh<-5.5||(hol<.36&&uh<-1.8)||(uh<-1.9&&tt>18.9)||(hol>.4&&uh<.5&&tt<12))return wipe(hol<.4?'It shut with you inside':uh<-5.2?'Too deep. It swallowed you':tt>18.9?'You sank into the flats and it ran you down':tt<13?'It took you over with the lip':'The lip caught you');
-    if(fwd>.8&&yh<.16&&S.aim<-.75&&t>3)return wipe('Too far forward. The nose went under');
+    if(!tl&&fwd>.8&&yh<.16&&S.aim<-.75&&t>3)return wipe('Too far forward. The nose went under');
   }
   if(tt<8.9&&t>2.2){phase='over';tPhase=0;S.label=lab+get(S.u,S.r).tau;ends(0)}
   else if((S.far=ride.on&&uh>5?(S.far||0)+dt:0)>3.2||amp<.52){phase='over';tPhase=0;S.label=lab+get(S.u,S.r).tau;ends(S.far>3.2?3:1)}
@@ -150,17 +156,17 @@ function camera(dt){
   if(cam.cut||!cam.b||!dt){cam.b=[...P];cam.v=[0,0,0];cam.last=P;cam.cut=0;cam.snap=1}
   for(let i=0;i<3;i++){cam.v[i]=damp(cam.v[i],(P[i]-cam.last[i])/(dt||1),i==1?7:14,dt);cam.b[i]=damp(cam.b[i]+cam.v[i]*dt,P[i],i==1?3.5:7,dt)}cam.last=P;
   if(phase=='title'){const a=T*.035;e=[P[0]-3.4+sin(a)*.8,1.35+sin(T*.6)*.10,P[2]-5.0];t=[P[0]+2.4,1.25,P[2]+6];fov=land?52:64}
-  else if(phase=='wait'){const s=sm(40,4,S.label-lab);e=[P[0]-lerp(3.0,4.2,s),P[1]*.75+1.15+.35*s,P[2]-lerp(4.6,3.4,s)];t=[P[0]+lerp(1.4,4,s),P[1]*lerp(.9,.8,s)+lerp(.9,.6,s),P[2]+lerp(5,1.5,s)];fov=land?54:66}
+  else if(phase=='wait'){const s=sm(40,4,S.label-lab);e=[P[0]-lerp(3.0,4.2,s),P[1]*.75+1.15+.35*s,P[2]-lerp(4.6,3.4,s)];t=[P[0]+lerp(1.4,4,s),P[1]*lerp(.9,.8,s)+lerp(.9,.6,s),P[2]+lerp(5,1.5,s)];fov=land?54:66;const q=inp.a?S.paddle||0:0;if(q>.01){e=mix3(e,[P[0]-4.9,P[1]*.8+1.75,P[2]-1.7],q);t=mix3(t,[P[0]+5,P[1]*.8+.75,P[2]+.9],q);fov=lerp(fov,land?60:70,q)}}
   else if(phase=='drop'||phase=='under'){
     // look where the board is pointing
-    const yw=cl(S.aim*.42,-.75,.5)*(1-k*.65),back=lerp(4.6,3.7,k),ce=S.u-back*cos(yw);const wall=get(ce,rowOf(16)),flo=get(ce,rowOf(18.6)),tip=get(ce,TIP),roof=get(ce,rowOf(13.6));
-    let q=-P[2]+lerp(1.75,.35,k)+back*sin(yw)*.85,y=P[1]+lerp(1.45,.62,k)-yw*.7;
+    cam.t=damp(cam.t||0,inp.a?1:0,4,dt||1);const tk=cam.t*(1-k*.7),yw=cl(S.aim*.42,-.75,.5)*(1-k*.65)-tk*(.22+.34*sm(2.4,.6,S.t)),back=lerp(4.6,3.7,k)+tk*.3,ce=S.u-back*cos(yw);const wall=get(ce,rowOf(16)),flo=get(ce,rowOf(18.6)),tip=get(ce,TIP),roof=get(ce,rowOf(13.6));
+    let q=-P[2]+lerp(1.75,.35,k)*(1-tk*.65)+back*sin(yw)*.85,y=P[1]+lerp(1.45,.62,k)-yw*.7*(1-tk*.6)+tk*.45;
     if(ce<-.7*Hw&&hol>.4){const kk=sm(-.7,-1.4,ce/Hw);q=lerp(q,min(q,lerp(wall.q,tip.q,.58)),kk);y=lerp(y,cl(y,flo.y+.75,lerp(flo.y,roof.y,.66)),kk)}
     // never let the lens go through the water
     for(let r=rowOf(14.4);r<rowOf(20.5);r+=1){const w=get(ce,r),dq=q-w.q,dy=y-w.y,d=hypot(dq,dy);if(d<.6&&d>0){q=w.q+dq/d*.6;y=w.y+dy/d*.6}}
     if(get(ce,rowOf(16)).q+.6>q&&y<Hw)q=wall.q+.6;
     e=[ce,max(y,flo.y+.55),-q];
-    t=[S.u+lerp(6,8,k)*cos(yw),lerp(P[1]*.55+Hw*.27,P[1]+.95,k)+yw*2.2,P[2]+lerp(.9,.25,k)+6*sin(yw)*.8];sp=lerp(4.5,8,k);fov=(land?62:74)+(calm?0:cl(S.v-9,0,10)*1.1)+k*8;roll=calm?0:-S.lean*.05-S.om*.025;
+    t=[S.u+lerp(6,8,k)*cos(yw),lerp(P[1]*.55+Hw*.27,P[1]+.95,k)+yw*2.2*(1-tk*.6),P[2]+lerp(.9,.25,k)*(1-tk)+6*sin(yw)*.8];sp=lerp(4.5,8,k);fov=(land?62:74)+(calm?0:cl(S.v-9,0,10)*1.1)+k*8;roll=calm?0:-S.lean*.05-S.om*.025;
     if(eyes&&phase=='drop'){const h=lerp(1.45,1.0,S.crouch);e=add(add(P,f.n,h*.75),[0,h*.28,0]);const fw=add(f.tx.map(v=>v*cos(S.aim*.7)),f.up,sin(S.aim*.7)*.7);t=add(add(e,fw,6),[0,lerp(-1.9,-.7,k),0]);sp=16;fov=land?78:88;roll*=2.2}
     if(S.t<1.4)sp=lerp(1.6,sp,S.t/1.4)}
   else{const h=sm(0,3.5,tPhase);e=[P[0]-6-2*h,P[1]+2.2+3.6*h,P[2]-1+5*h];t=[P[0]+14,P[1]+.5+1.2*h,P[2]-3-3*h];sp=1.6;fov=land?56:68}
@@ -190,9 +196,14 @@ function pose(dt){
   for(const [k,a] of [['hip',.17],['ch',.20],['nk',.21],['hd',.22],['eL',.16],['eR',.16],['hL',.12],['hR',.12],['kL',.09],['kR',.09]])J[k][0]+=st*S.w*a;J.hip[1]-=st*abs(S.w)*.05;const tw=st*cl(S.om*.10+S.lean*.08,-.28,.28);J.hL[2]+=tw;J.hR[2]-=tw*.7;J.ch[2]+=tw*.25;J.hd[2]+=tw*.35;
   // board follows the water, rolls onto its rail
   const riding2=phase=='drop'||phase=='over',th=riding2?S.th:-PI/2,b0=riding2?1:0;bd.k=damp(bd.k??0,b0,5,dt||1);
-  let F=norm(add(f.tx.map(v=>v*cos(th)),f.up,sin(th))),N=f.n;if(!riding2){F=[.45,0,.893];F=norm(add(F,N,-dot(F,N)));if(phase=='wait'&&S.paddle>.05){const a=S.paddle;F=norm(mix3(F,[.882,0,-.471],sm(0,1,a)));F=norm(add(F,N,-dot(F,N)))}}
-  if(bd.F&&dt)F=norm([0,1,2].map(i=>damp(bd.F[i],F[i],riding2?14:5,dt)));bd.F=F;if(st>.5)F=norm(add(F,N,-S.w*.085));const roll=st*cl(S.om*.16+S.lean*.24,-.55,.55);let R=norm(cross(F,N));
-  const N2=add(N.map(v=>v*cos(roll)),R,-sin(roll)*1),R2=norm(cross(F,N2)),C=add(add(f.pos,N,.045),N2,0);bd.N=N2;bd.R=R2;bd.C=C;
+  let F=norm(add(f.tx.map(v=>v*cos(th)),f.up,sin(th))),N=f.n;if(!riding2){F=[.45,0,.893];F=norm(add(F,N,-dot(F,N)));if(phase=='wait'&&S.paddle>.05){const a=S.paddle;F=norm(mix3(F,inp.a?[.97,0,.22]:[.882,0,-.471],sm(0,1,a)));F=norm(add(F,N,-dot(F,N)))}}
+  if(bd.f&&dt)F=norm([0,1,2].map(i=>damp(bd.f[i],F[i],riding2?(inp.a?26:14):5,dt)));bd.f=F;
+  // tilt play: the picture takes the phone's own angles, and the physics catches up underneath
+  bd.t=damp(bd.t||0,inp.a?1:0,9,dt||1);const pa=bd.pa=(bd.pa||[0,0,0]).map((v,i)=>damp(v,inp.a?inp.a[i]:0,30,dt||1)),live=bd.t*(phase=='over'||phase=='under'?0:1);
+  if(live>.01){const y=riding2?(cl(S.dth||0,-.4,.4)*.75+.30*(1-S.tube*.6))*st:pa[2],R0=norm(cross(F,N));F=norm(add(F.map(v=>v*cos(y*live)),R0,sin(y*live)))}
+  if(st>.5)F=norm(add(F,N,-S.w*.085*(1-live)));if(live>.01)F=norm(add(F,N,-Math.tan(cl(pa[1],-.42,.24))*live*(riding2?st:.8)));
+  const roll=lerp(st*cl(S.om*.16+S.lean*.24,-.55,.55),cl(pa[0]*(riding2?st:1)+S.om*.04*st,-.75,.75),live);let R=norm(cross(F,N));N=cross(R,F);bd.F=F;
+  const N2=add(N.map(v=>v*cos(roll)),R,sin(roll)),R2=norm(cross(F,N2)),C=add(f.pos,N,.045+live*(abs(sin(roll))*.06+abs(pa[1])*.16));bd.N=N2;bd.R=R2;bd.C=C;
   // the body balances between straight up and the pull of the turn
   const lean=st*.55;let U=norm(add(N2.map(v=>v*lerp(1,.25,st)),[0,1,0],st*.85));U=norm(add(U,R,st*(.16+cl(S.om*.12+S.lean*.26,-.5,.5))));
   const w=k=>{const j=J[k],h=max(0,j[1]-.09);return add(add(add(add(C,F,j[0]),N2,min(j[1],.09)),U,h),R2,j[2])};
@@ -249,7 +260,7 @@ function swellSound(){boom(.35)}
 function boom(k){if(!ac||mute)return;const t=ac.currentTime,o=ac.createOscillator(),v=ac.createGain();o.frequency.setValueAtTime(75,t);o.frequency.exponentialRampToValueAtTime(26,t+1.4);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.7*k,t+.04);v.gain.exponentialRampToValueAtTime(.0001,t+1.8);o.connect(v).connect(A.out);o.start();o.stop(t+2)}
 function mix(dt){if(!ac)return;const t=ac.currentTime,set=(p,v,k=.15)=>p.setTargetAtTime(v,t,k),r=phase=='drop',u=phase=='under',k=S.tube,near=phase=='wait'?sm(60,0,S.label-lab):r?1:phase=='over'?sm(3.5,0,tPhase)*.6:0,sp=r?cl(S.v/15):0;
   set(A.out.gain,mute||paused?0:.9,.1);set(A.sea.v.gain,u?.05:.22+.08*sin(T*.5));set(A.roar.v.gain,u?1.1:near*(.35+.75*curlOn)*(1+k*.5));set(A.roar.b.frequency,u?110:180+near*340+curlOn*260-k*330);
-  set(A.body.v.gain,u?0:near*curlOn*.34*(1-k*.86));set(A.air.v.gain,u?0:(.012+.10*sp*sp+.05*cl(S.g/30)*sp)*(1-k*.8));set(A.hol.v.gain,k*1.5,.12);set(A.hol.b.frequency,130+S.v*4);
+  set(A.body.v.gain,u?0:near*curlOn*.34*(1-k*.86));set(A.air.v.gain,u?0:(.012+.09*(S.flow||0)*sp+.10*sp*sp+.05*cl(S.g/30)*sp)*(1-k*.8));set(A.hol.v.gain,k*1.5,.12);set(A.hol.b.frequency,130+S.v*4);
   chT+=dt;if(chT>(r?6.5:11)){chT=0;chI=(chI+1)%4;A.osc.forEach((p,i)=>p.forEach(o=>o.frequency.setTargetAtTime(CH[chI][i],t,.5)))}
   set(A.pg.gain,.055+.16*awe,.6);set(A.pf.frequency,300+2300*awe*awe+(u?-150:0),.5)}
 
@@ -264,12 +275,12 @@ let trans=0;function after(){if(trans)return;trans=.001}
 function light(n){const x=(n*.5)%4,i=floor(x),k=x-i,a=DAYS[i],b=DAYS[(i+1)%4],o={};for(const q in a)o[q]=Array.isArray(a[q])?mix3(a[q],b[q],k):typeof a[q]=='number'?lerp(a[q],b[q],k):a[q];o.seed=a.seed+n*.37;setDay(o)}
 function next(){startSet();light(nth-1);wetLens=0}
 function words(){let t='';const w=S.label-lab,k=touchy,tl=tilting(),new_=(learned[tl?'tilt':'ride']||0)<3;
-  if(phase=='wait'){t=w>48?'':w>30?'There it is':w>-2?(inp.down?'':new_?(role=='screen'?'Hold your phone to paddle':k?'Hold anywhere to paddle':'Hold the mouse or Space to paddle'):'Go'):'It rolled under you. Another one is coming'}
-  else if(phase=='drop'){const s=S.t,uh=S.u/Hw;if(ride?.warn)t=new_?(tl?'It is closing. Nose down':'It is closing. Weight forward'):'';
-    else if(new_)t=s<1.3?'':s<5.5?(tl?'Roll to put a rail in. Hold it and the turn keeps building':k?'Your thumb is your weight. Lean left or right to turn':'Arrow keys are your weight. Lean left or right to turn'):S.tubeT>2?(tl?'Nose down to race for the light':'Weight forward to race for the light'):S.tube<.5&&hol>.6&&uh<2.6&&uh>-.4?(tl?'Lift the nose to slow down and let it cover you':'Weight back to slow down and let it cover you'):ride?.on&&hol<.45&&uh>-.3&&S.flow<.4?(tl?'Pump. Nose down as you drop, up as you climb':'Pump. Weight forward as you drop, back as you climb'):''}
+  if(phase=='wait'){t=w>48?'':w>30?'There it is':w>-2?(inp.down?(inp.a&&w<15?(S.miss==2?'Straighten up':inp.a[1]*57.3<8?'Nose down':'Hold it there'):''):new_?(role=='screen'?'Hold your thumb on the phone to paddle':k?'Hold anywhere to paddle':'Hold the mouse or Space to paddle'):'Go'):inp.a?S.miss==3?'It rolled under you. Keep paddling as it lifts you':S.miss==2?'It rolled under you. Point straight and level the rails':'It rolled under you. Tip the nose down as it lifts you':'It rolled under you. Another one is coming'}
+  else if(phase=='drop'){const s=S.t,uh=S.u/Hw;if(ride?.warn)t=new_?(tl?'It is closing. Nose down':'It is closing. Weight forward'):'';else if(tl&&S.cue)t='Lift the nose';
+    else if(new_)t=s<1.3?'':s<5.5?(tl?'Turn your phone and the board turns. Lean it over to carve harder':k?'Your thumb is your weight. Lean left or right to turn':'Arrow keys are your weight. Lean left or right to turn'):S.tubeT>2?(tl?'Nose down to race for the light':'Weight forward to race for the light'):S.tube<.5&&hol>.6&&uh<2.6&&uh>-.4?(tl?'Lift the nose to slow down and let it cover you':'Weight back to slow down and let it cover you'):ride?.on&&hol<.45&&uh>-.3&&S.flow<.4?(tl?'Pump. Nose down as you drop, up as you climb':'Pump. Weight forward as you drop, back as you climb'):''}
   else if(phase=='over'||phase=='under')t=tPhase>.9&&!trans?(phase=='under'&&inp.down&&tPhase>2?'Let go. Stop fighting it':endLine):'';if(performance.now()<toastE)t=toastT;say(t)}
 let touchy=matchMedia('(pointer:coarse)').matches,pid=null,ox=0,oy=0,px=0,py=0;const RX=54,RY=82;
-cv.addEventListener('pointerdown',e=>{if(phase=='title'||pid!=null)return;touchy=e.pointerType!='mouse';pid=e.pointerId;ox=px=e.clientX;oy=py=e.clientY;inp.down=1;if(TL.on&&phase=='drop'&&S.t>1){flatten();toast('Level')}try{cv.setPointerCapture(pid)}catch(_){}});
+cv.addEventListener('pointerdown',e=>{if(phase=='title'||pid!=null)return;touchy=e.pointerType!='mouse';pid=e.pointerId;ox=px=e.clientX;oy=py=e.clientY;inp.down=1;if(TL.on&&(phase=='wait'||phase=='drop'&&S.t>1)){flatten();if(phase=='drop')toast('Lined up')}try{cv.setPointerCapture(pid)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;px=e.clientX;py=e.clientY;if(phase!='drop'||TL.on)return;let x=(px-ox)/RX,y=(oy-py)/RY;if(abs(x)>1.15)ox=px-Math.sign(x)*RX*1.15;if(abs(y)>1.15)oy=py+Math.sign(y)*RY*1.15;const dz=v=>{const a=cl((abs(v)-.07)/.93);return Math.sign(v)*(a*.55+a*a*.45)};inp.x=dz(x);inp.y=dz(y)});
 const lift=e=>{if(e&&e.pointerId!==pid)return;pid=null;inp.x=inp.y=0;inp.down=0};for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,lift);cv.addEventListener('contextmenu',e=>e.preventDefault());
 function widget(){const el=$('bd'),on=phase=='drop'&&!paused;if(el.on!==on){el.on=on;el.classList.toggle('on',on)}if(!on)return;const m=40+RX,held=pid!=null&&!tilting();$('fl').style.opacity=(S.flow||0).toFixed(2);
@@ -278,7 +289,7 @@ function widget(){const el=$('bd'),on=phase=='drop'&&!paused;if(el.on!==on){el.o
   $('rl').style.opacity=cl(-S.lean);$('rr').style.opacity=cl(S.lean);el.classList.toggle('teach',(learned[tilting()?'tilt':'ride']||0)<3)}
 const K={},KM={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
 const keys=()=>{if(pid!=null)return;inp.x=(K.r?1:0)-(K.l?1:0);inp.y=(K.u?1:0)-(K.d?1:0);inp.down=K.sp||0};
-addEventListener('keydown',e=>{if(e.target.tagName=='BUTTON'&&(e.code=='Space'||e.code=='Enter'))return;if(phase=='title'&&e.code=='Enter')return begin();const k=KM[e.code];if(k||e.code=='Space'){e.preventDefault();touchy=false;K[k||'sp']=1;keys()}if(e.code=='KeyV')view();if(e.code=='KeyM')hush();if(e.code=='Escape'||e.code=='KeyP')pause()});
+addEventListener('keydown',e=>{if(e.target.tagName=='BUTTON'&&(e.code=='Space'||e.code=='Enter'))return;if(phase=='title'&&e.code=='Enter')return $('go').hidden?0:$('go').click();const k=KM[e.code];if(k||e.code=='Space'){e.preventDefault();touchy=false;K[k||'sp']=1;keys()}if(e.code=='KeyV')view();if(e.code=='KeyM')hush();if(e.code=='Escape'||e.code=='KeyP')pause()});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k||e.code=='Space'){K[k||'sp']=0;keys()}});
 const release=()=>{for(const k in K)K[k]=0;pid=null;lift()};addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase!='title'&&!paused&&role!='board')pause()});
 function pause(){if(phase=='title')return;paused=!paused;$('pwhy').textContent='';release();$('pause').hidden=!paused;if(ac&&!paused)ac.resume()}
@@ -286,15 +297,26 @@ function view(){eyes=eyes?0:1;$('view').textContent=eyes?'Your eyes':'Follow'}fu
 function begin(){audio();$('title').classList.add('gone');setTimeout(()=>$('title').hidden=true,1400);$('bar').hidden=false;phase='wait';tPhase=0}
 $('go').onclick=begin;$('view').onclick=view;$('snd').onclick=()=>{audio();hush()};$('back').onclick=pause;$('hold').onclick=pause;
 /* ================= tilt and TV ================= */
-// The phone is the board. Everything is measured from how it was held when the wave picked you up.
+// The phone is the board. Its nose, rails and tail are found once, when you line it up, and from then on
+// the board in the water copies the phone's turn, lean and pitch angle for angle.
 const LINK=location.origin+location.pathname,RAD=PI/180;
-const TL={on:false,live:false,at:0,h:[],r:0,p:0,r0:0,p0:0},cap=n=>{try{return Promise.resolve(window.claude?.use?.(n)).catch(()=>null)}catch(e){return Promise.resolve(null)}};
+const TL={on:false,live:false,at:0,h:[],a:[0,0,0],v:[0,0,0]},cap=n=>{try{return Promise.resolve(window.claude?.use?.(n)).catch(()=>null)}catch(e){return Promise.resolve(null)}};
 const turn180=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a};
-function onTilt(e){if(e.beta==null||e.gamma==null)return;const b=e.beta*RAD,m=e.gamma*RAD,x=cos(b)*sin(m),y=-sin(b),z=-cos(b)*cos(m); // which way is down, seen from the phone
-  const a=(screen.orientation?.angle??window.orientation??0)*RAD,sx=x*cos(a)-y*sin(a),sy=x*sin(a)+y*cos(a);TL.r=Math.asin(cl(sx,-1,1));TL.p=atan2(sy,-z);TL.at=performance.now();TL.live=true;TL.h.push([TL.at,TL.r,TL.p]);while(TL.h.length&&TL.at-TL.h[0][0]>500)TL.h.shift()}
-function flatten(){if(!TL.h.length)return;let r=0,s=0,c=0;for(const h of TL.h){r+=h[1];s+=sin(h[2]);c+=cos(h[2])}TL.r0=cl(r/TL.h.length,-.6,.6);TL.p0=atan2(s,c)}
-const bend=(v,dead,full)=>{const a=cl((abs(v)-dead*RAD)/((full-dead)*RAD));return Math.sign(v)*(a*.6+a*a*.4)};
-const tiltNow=()=>performance.now()-TL.at<400?[bend(turn180(TL.r-TL.r0),2.5,30),bend(turn180(TL.p-TL.p0),3,20)]:[0,0];
+// phone axes in the room: columns are the phone's right edge, top edge and screen, as east, north, up
+const poseOf=(A,B,C)=>{const a=A*RAD,b=B*RAD,c=C*RAD,ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b),cc=cos(c),sc=sin(c);return[[ca*cc-sa*sb*sc,sa*cc+ca*sb*sc,-cb*sc],[-cb*sa,ca*cb,sb],[ca*sc+sa*sb*cc,sa*sc-ca*sb*cc,cb*cc]]};
+const inRoom=(M,v)=>[0,1,2].map(i=>M[0][i]*v[0]+M[1][i]*v[1]+M[2][i]*v[2]);
+function attitude(M){const n=inRoom(M,TL.nose),q=inRoom(M,TL.rail),u=inRoom(M,TL.deck);return[atan2(-q[2],u[2]),-Math.asin(cl(n[2],-1,1)),atan2(n[0],n[1])]} // right rail down, nose down, turned right
+function onTilt(e){if(e.beta==null||e.gamma==null)return;const now=performance.now(),M=poseOf(e.alpha||0,e.beta,e.gamma);TL.M=M;TL.live=true;if(!TL.nose)flatten();
+  const w=attitude(M),a=[w[0],w[1],turn180(w[2]-TL.y0)],d=(now-TL.at)/1000;
+  // how fast it is turning, so the picture can make up for the trip to the TV
+  TL.h.push([now,...a]);while(TL.h.length>2&&now-TL.h[0][0]>55)TL.h.shift();const o=TL.h[0],g=(now-o[0])/1000;TL.v=g>.02&&d<.2?a.map((v,i)=>cl(turn180(v-o[i+1])/g,-9,9)):[0,0,0];
+  TL.a=a;TL.at=now;if(role=='board')tx(now)}
+// however it is being held right now becomes a flat board pointing straight ahead
+function flatten(){const M=TL.M;if(!M)return;const a=(screen.orientation?.angle??window.orientation??0)*RAD,up=[M[0][2],M[1][2],M[2][2]];
+  let f=[sin(a),cos(a),-1];f=norm(add(f,up,-dot(f,up)));TL.deck=up;TL.nose=f;TL.rail=cross(f,up);const n=inRoom(M,f);TL.y0=atan2(n[0],n[1]);TL.a=[0,0,0];TL.v=[0,0,0];TL.h=[]}
+const past=(v,dead)=>Math.sign(v)*max(0,abs(v)-dead*RAD),bend=(v,dead,full)=>{const a=cl((abs(v)-dead*RAD)/((full-dead)*RAD));return Math.sign(v)*(a*.7+a*a*.3)};
+const steer=(a,v,lead)=>{const q=a.map((x,i)=>x+cl(v[i]*lead,-.3,.3));inp.a=q;inp.x=bend(q[0],1.5,26);inp.y=bend(q[1],2,18);inp.h=cl(past(q[2],1.5),-1.75,1.2)},unsteer=()=>{inp.x=inp.y=inp.h=0;inp.a=null};
+const tiltNow=()=>performance.now()-TL.at<400?[bend(TL.a[0],1.5,26),bend(TL.a[1],2,18)]:[0,0];
 let perms=null,mState='';const permsReady=cap('permissions').then(async p=>{perms=p;if(p)try{const s=await p.state('motion');mState=typeof s=='string'?s:s?.motion||s?.state||''}catch(e){}});
 // resolves 'ok', 'again' (allowed, needs one more tap) or 'no'
 async function startTilt(intent){
@@ -334,53 +356,49 @@ audio();try{document.documentElement.requestFullscreen?.()?.catch?.(()=>{})}catc
   const L='bcdfghjkmnpqrstvwxz23456789';code=[...Array(4)].map(()=>L[floor(random()*L.length)]).join('');
   try{link=await lobby.join('surf-'+code);await lobby.presence({screen:code});await link.presence({screen:1})}catch(e){say2('Could not open a link to your phone. Try again in a moment.');return}
   try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
-  role='screen';$('tvp').hidden=true;$('go').hidden=$('tv').hidden=true;$('pair').hidden=false;$('code').textContent=code.toUpperCase();if(window.qrcode)showQR();else loadJS('vendor/qrcode.js').then(showQR,()=>{});document.body.classList.add('tvmode')}
+  role='screen';$('go').hidden=$('tv').hidden=true;$('pair').hidden=false;$('code').textContent=code.toUpperCase();if(window.qrcode)showQR();else loadJS('vendor/qrcode.js').then(showQR,()=>{});document.body.classList.add('tvmode')}
 function readBoard(){ // on the big screen, once a frame
   if(!link)return;const ps=link.peers().filter(p=>!p.sameTab&&p.presence.board);const now=performance.now(),p=ps.find(p=>p.peer==mate&&now-seen<1500)||ps.sort((a,b)=>b.updatedAt-a.updatedAt)[0];
   if(p){const m=Array.isArray(p.presence.m)?p.presence.m:[];if(p.peer!=mate){mate=p.peer;cmd0=m[3];seq=-1}if(m[4]!==seq){seq=m[4];seen=now}
-    const fresh=now-seen<500;inp.x=fresh?num(m[0]):0;inp.y=fresh?num(m[1]):0;inp.down=fresh&&m[2]?1:0;
-    if(phase=='title'){$('pairmsg').textContent='Your board is ready. Hold your phone to paddle out.';if(inp.down)begin()}
+    const fresh=now-seen<500;const deg=(i,k)=>Number.isFinite(m[i])?cl(m[i],-k,k):0;if(!fresh)unsteer();else if(m.length>5)steer([deg(5,PI/2),deg(6,PI/2),deg(7,PI)],[deg(8,9),deg(9,9),deg(10,9)],min(.05+(now-seen)/1000,.11));else{inp.x=num(m[0]);inp.y=num(m[1]);inp.a=null;inp.h=0}inp.down=fresh&&m[2]?1:0;
+    if(phase=='title'){$('pairmsg').textContent='That board is your phone. Turn it and watch. Then hold your thumb on the phone to paddle out.';if(inp.down)begin()}
     if(m[3]!==cmd0){cmd0=m[3];pause()}}
-  else{inp.x=inp.y=0;inp.down=0;if(phase=='title')$('pairmsg').textContent='Point your phone camera at the code'}
+  else{unsteer();inp.down=0;if(phase=='title')$('pairmsg').textContent='Point your phone camera at the code'}
   const lost=now-seen>1800;if(phase!='title'){if(lost&&!paused){autoP=true;pause();$('pwhy').textContent='Lost touch with your phone. Wake it up to carry on.'}else if(!lost&&paused&&autoP){autoP=false;pause()}}
   if(now-stAt>180){stAt=now;link.presence({st:[phase,paused?1:0,+(S.flow||0).toFixed(2),ride?.warn?1:0,round(S.v*2.237)]}).catch(()=>{})}}
 
 let bLink=null,bDown=0,bCmd=0,bSeq=0,bTx=0,bTy=0,bPid=null,bx0=0,by0=0,bPh='',joining=false,bTimer=0,wl=null;
 async function board(){const r=await startTilt('board');if(r=='again'){say2('Tilt is allowed. Tap “This phone is the board” once more.');return}
-  TL.on=r=='ok';role='board';$('tvp').hidden=true;$('title').hidden=true;$('ctl').hidden=false;$('chelp').textContent=TL.on?'Hold it like a board, nose toward the TV. Turn on rotation lock.':'Tilt is off, so slide your thumb instead. To allow it, reload and tap Allow when asked.';
+  TL.on=r=='ok';role='board';$('title').hidden=true;$('ctl').hidden=false;$('chelp').textContent=TL.on?'The board on the TV copies this phone. Point both the same way and tap Line up. Turn on rotation lock.':'Tilt is off, so slide your thumb instead. To allow it, reload and tap Allow when asked.';
   $('cs').textContent='Looking for the big screen';try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
   lobby=await getRoom(false);if(!lobby){$('cs').textContent='Could not load what links the two screens. Check the connection and reload.';return}
   const look=()=>{if(bLink||joining)return;const s=lobby.peers().filter(p=>p.isMe&&!p.sameTab&&/^[a-z0-9]{4}$/.test(p.presence.screen||'')).sort((a,b)=>b.updatedAt-a.updatedAt)[0];if(s)joinCode(s.presence.screen)};
   lobby.onPeers(look,()=>{});setTimeout(()=>{if(!bLink&&role=='board'){$('cform').hidden=false;$('cs').textContent='Enter the code on the big screen'}},joinHash?9000:0);
   if(joinHash)joinCode(joinHash);if(!bTimer)bTimer=setInterval(send,40)}
 async function joinCode(c){if(joining)return;joining=true;$('cs').textContent='Connecting';try{bLink=await lobby.join('surf-'+c);$('cform').hidden=true;bPh='';flatten()}catch(e){$('cs').textContent='That did not connect. Check the code and try again.'}joining=false}
-function send(){if(role!='board')return;const [x,y]=TL.on?tiltNow():[bTx,bTy],ride_=bPh=='drop';boardArt(x,y);if(!bLink)return;
-  bLink.presence({board:1,m:[+x.toFixed(3),+y.toFixed(3),bDown,bCmd,bSeq++]}).catch(()=>{});
+// every reading leaves the moment the phone takes it
+let txAt=0;function tx(now){if(!bLink||now-txAt<12)return;txAt=now;const q=v=>+v.toFixed(3),[x,y]=TL.on?tiltNow():[bTx,bTy],m=[q(x),q(y),bDown,bCmd,bSeq++];if(TL.on&&now-TL.at<400)m.push(...TL.a.map(q),...TL.v.map(q));bLink.presence({board:1,m}).catch(()=>{})}
+function send(){if(role!='board')return;const [x,y]=TL.on?tiltNow():[bTx,bTy];boardArt(x,y);if(!bLink)return;if(performance.now()-txAt>35)tx(performance.now());
   const s=bLink.peers().find(p=>!p.sameTab&&p.presence.screen),st=s&&Array.isArray(s.presence.st)?s.presence.st:null;
   if(!s){$('cs').textContent='Waiting for the big screen';return}
-  if(st){const ph=String(st[0]);if(ph!=bPh){if(ph=='drop'&&TL.on)flatten();bPh=ph}
+  if(st){const ph=String(st[0]);if(ph!=bPh)bPh=ph
     $('cs').textContent=st[1]?'Paused':ph=='title'?'Hold to paddle out':ph=='wait'?'Hold to paddle':ph=='drop'?(st[3]?'Closing. Nose down':num(st[2])>.55?'In rhythm':'Surf'):ph=='under'?'Let go':'Out the back';
     $('cb').style.setProperty('--flow',ph=='drop'?num(st[2]):0);$('cpause').textContent=st[1]?'Resume':'Pause'}}
-function boardArt(x,y){$('cb').style.transform=`rotate(${(x*16).toFixed(1)}deg) translateY(${(-y*16).toFixed(1)}px)`;$('cw').style.transform=`translate(${(x*52).toFixed(1)}px,${(-y*120).toFixed(1)}px)`}
-{const p=$('ctl');p.addEventListener('pointerdown',e=>{if(e.target.closest('button,form')||bPid!=null)return;bPid=e.pointerId;bx0=e.clientX;by0=e.clientY;bDown=1;p.setPointerCapture(bPid)});
+function boardArt(x,y){$('cw').style.transform=`translate(${(x*52).toFixed(1)}px,${(-y*120).toFixed(1)}px)`}
+{const p=$('ctl');p.addEventListener('pointerdown',e=>{if(e.target.closest('button,form')||bPid!=null)return;bPid=e.pointerId;bx0=e.clientX;by0=e.clientY;bDown=1;if(TL.on&&(bPh=='title'||bPh=='wait'))flatten();tx(performance.now());p.setPointerCapture(bPid)});
  p.addEventListener('pointermove',e=>{if(e.pointerId!==bPid||TL.on)return;const f=v=>Math.sign(v)*cl((abs(v)-.07)/.93);bTx=f((e.clientX-bx0)/70);bTy=f((by0-e.clientY)/100)});
- for(const t of ['pointerup','pointercancel'])p.addEventListener(t,e=>{if(e.pointerId!==bPid)return;bPid=null;bDown=0;bTx=bTy=0});p.addEventListener('contextmenu',e=>e.preventDefault())}
-$('crec').onclick=flatten;$('cpause').onclick=()=>{bCmd++};$('cleave').onclick=()=>location.reload();
+ for(const t of ['pointerup','pointercancel'])p.addEventListener(t,e=>{if(e.pointerId!==bPid)return;bPid=null;bDown=0;bTx=bTy=0;tx(performance.now())});p.addEventListener('contextmenu',e=>e.preventDefault())}
+$('crec').onclick=()=>{flatten();$('crec').textContent='Lined up';setTimeout(()=>$('crec').textContent='Line up',900)};$('cpause').onclick=()=>{bCmd++};$('cleave').onclick=()=>location.reload();
 $('cform').onsubmit=e=>{e.preventDefault();const c=$('cin').value.trim().toLowerCase();if(/^[a-z0-9]{4}$/.test(c)&&lobby)joinCode(c);else $('cs').textContent='The code is four letters or numbers'};
 
-// one phone: tilt it, and mirror it to the TV if you like
-async function phoneTilt(){audio();const r=await startTilt('tilt');if(r=='again'){say2('Tilt is allowed. Tap “Tilt with this phone” once more.');return}if(r!='ok'){say2('This device is not sharing its tilt. Reload and tap Allow when asked.');return}
-  TL.on=true;tiltLabel();$('tvp').hidden=true;if(phase=='title')begin()}
-$('tl').hidden=!touchy;
-const tiltLabel=()=>{$('tl').textContent=TL.on?'Tilt on':'Tilt'};
-$('tl').onclick=async()=>{if(TL.on){TL.on=false;inp.x=inp.y=0;return tiltLabel()}const r=await startTilt('tilt');TL.on=r=='ok';tiltLabel();if(r=='ok')flatten();else toast(r=='again'?'Tilt is allowed. Tap once more':'Tilt was not allowed')};
 let toastT='',toastE=0;const toast=t=>{toastT=t;toastE=performance.now()+3200};
-$('tv').onclick=()=>{$('tvp').hidden=false};$('tvx').onclick=()=>{$('tvp').hidden=true};$('big').onclick=bigScreen;$('brd').onclick=board;$('one').onclick=phoneTilt;$('unpair').onclick=()=>location.reload();
-$('cpy').onclick=()=>{const done=()=>{$('cpy').textContent='Copied'};try{navigator.clipboard.writeText(LINK).then(done,()=>say2(LINK))}catch(e){say2(LINK)}};
-permsReady.then(()=>{let i='';try{i=sessionStorage.getItem('awe-intent')||'';sessionStorage.removeItem('awe-intent')}catch(e){}if(i&&mState=='granted'){$('tvp').hidden=false;say2(i=='board'?'Tilt is allowed. Tap “This phone is the board”.':'Tilt is allowed. Tap “Tilt with this phone”.')}});
-// arriving from the code on the TV: one tap and the phone is the board
-if(joinHash){$('go').textContent='This phone is the board';$('go').onclick=board;$('sub').textContent='The TV is waiting for you.';$('tv').textContent='Just surf here';$('tv').onclick=begin}
-function pilot(){if(role=='screen')return readBoard();if(TL.on){if(phase=='drop'){const [x,y]=tiltNow();inp.x=x;inp.y=y}else inp.x=inp.y=0}}
+$('unpair').onclick=()=>location.reload();
+// the wave goes on the biggest screen, the phone is always the board
+const phone=!!joinHash||touchy&&min(screen.width,screen.height)<600;
+if(phone){$('go').textContent='This phone is the board';$('go').onclick=board;$('sub').textContent=joinHash?'The big screen is waiting for you.':'Open this page on a TV, computer or iPad, then point your camera at the code it shows.'}
+else{$('go').textContent='Connect a phone';$('go').onclick=bigScreen;$('sub').textContent='The wave is on this screen. Your phone is the board.'}
+$('tv').onclick=()=>{$('tv').hidden=true;begin()};
+function pilot(){if(role=='screen')return readBoard();if(TL.on){if(performance.now()-TL.at<400)steer(TL.a,TL.v,.03);else unsteer()}}
 const tilting=()=>TL.on||role=='screen';
 let last=0,ema=.016,msAvg=.016,frames=0;
 function tick(now){requestAnimationFrame(tick);if(role=='board')return;if(!awesome.freeze)pilot();const raw=min(.05,(now-last)/1000||0);last=now;
@@ -406,9 +424,9 @@ async function boot(){
     setDay(DAYS[0]);size();let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(size,120)});startSet();makeSound();await pause();
     // draw one of everything now so nothing has to be prepared mid-wave
     phase='drop';camera(0);pose(0);for(let i=0;i<6;i++)wake.push({x:S.u+xc-i,l:S.label+i*.1,w:.1});drops.push({p:[0,1,0],v:[0,0,0],s:.1,a:.1,t:0,l:1,q:1});draw(0);phase='under';tPhase=1;draw(0);drops.length=0;for(const k in PW)PW[k]=k=='sit'?1:0;bd={};startSet();await pause();
-    phase='title';ready=true;$('load').hidden=true;$('go').hidden=false;requestAnimationFrame(tick)
+    phase='title';ready=true;$('load').hidden=true;$('go').hidden=$('tv').hidden=false;requestAnimationFrame(tick)
   }catch(e){console.error(e);$('load').textContent='Your graphics chip could not start the water. Try another browser.'}}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;$('load').hidden=false;$('load').textContent='The graphics were interrupted. Reload to paddle back out.';$('title').hidden=false;$('title').classList.remove('gone');$('go').hidden=true});
-const awesome=window.awe={TL,onTilt,flatten,tiltNow,get role(){return role},get inpNow(){return[inp.x,inp.y,inp.down]},probe(){const f=new Float32Array(W*H*4);g.bindFramebuffer(g.FRAMEBUFFER,RT.main[0].f);g.readPixels(0,0,W,H,g.RGBA,g.FLOAT,f);let bad=0,dark=0,x0=W,x1=0,y0=H,y1=0;for(let i=0;i<f.length;i+=4){const s=f[i]+f[i+1]+f[i+2],b=!isFinite(s)||s<-.01||s>3e4,k=s<.012;if(b)bad++;if(k)dark++;if(b||k){const x=(i/4)%W,y=(i/4/W)|0;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}}g.bindFramebuffer(g.FRAMEBUFFER,null);return{bad,dark,box:bad+dark?[x0,y0,x1,y1]:0,W,H}},drops,next,wipe,wake,big:v=>big=v,get wv(){return wv},get ride(){return ride},freeze:0,lock:0,S,inp,cam,step,advance,begin,setDay,DAYS,get,startSet,catchIt,get st(){return{phase,tPhase,hol,vp,Hw,amp,lab,xc,T,fade}},set:(o)=>{if('hol'in o)hol=o.hol;if('Hw'in o)Hw=o.Hw;if('phase'in o)phase=o.phase;if('eyes'in o)eyes=o.eyes;if('tPhase'in o)tPhase=o.tPhase}};
+const awesome=window.awe={TL,onTilt,flatten,tiltNow,get role(){return role},get inpNow(){return[inp.x,inp.y,inp.down]},get bd(){return bd},poseOf,steer,probe(){const f=new Float32Array(W*H*4);g.bindFramebuffer(g.FRAMEBUFFER,RT.main[0].f);g.readPixels(0,0,W,H,g.RGBA,g.FLOAT,f);let bad=0,dark=0,x0=W,x1=0,y0=H,y1=0;for(let i=0;i<f.length;i+=4){const s=f[i]+f[i+1]+f[i+2],b=!isFinite(s)||s<-.01||s>3e4,k=s<.012;if(b)bad++;if(k)dark++;if(b||k){const x=(i/4)%W,y=(i/4/W)|0;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}}g.bindFramebuffer(g.FRAMEBUFFER,null);return{bad,dark,box:bad+dark?[x0,y0,x1,y1]:0,W,H}},drops,next,wipe,wake,big:v=>big=v,get wv(){return wv},get ride(){return ride},freeze:0,lock:0,S,inp,cam,step,advance,begin,setDay,DAYS,get,startSet,catchIt,get st(){return{phase,tPhase,hol,vp,Hw,amp,lab,xc,T,fade}},set:(o)=>{if('hol'in o)hol=o.hol;if('Hw'in o)Hw=o.Hw;if('phase'in o)phase=o.phase;if('eyes'in o)eyes=o.eyes;if('tPhase'in o)tPhase=o.tPhase}};
 boot();
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Inside the wave</title>
-<meta name="description" content="Paddle into a sunlit wave and ride inside the barrel. Steer by shifting your weight, or tilt your phone while the wave plays on your TV.">
+<meta name="description" content="Paddle into a sunlit wave and ride inside the barrel. The wave plays on your TV and your phone is the board.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04141c">
 <meta name="mobile-web-app-capable" content="yes">
@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Inside the wave">
 <meta property="og:title" content="Inside the wave">
-<meta property="og:description" content="Paddle into a sunlit wave and ride inside the barrel. Steer by shifting your weight, or tilt your phone while the wave plays on your TV.">
+<meta property="og:description" content="Paddle into a sunlit wave and ride inside the barrel. The wave plays on your TV and your phone is the board.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -22,20 +22,10 @@
 <canvas id="c" aria-label="Surfing simulator"></canvas>
 <div id="bd" aria-hidden="true"><span class="f">Faster</span><div id="deck"><svg viewBox="0 0 84 204"><path id="fl" d="M42 2C62 26 76 66 76 112c0 38-9 68-18 84q-16 8-32 0C17 180 8 150 8 112 8 66 22 26 42 2z" fill="#ffffffa0" opacity="0"/><path d="M42 2C62 26 76 66 76 112c0 38-9 68-18 84q-16 8-32 0C17 180 8 150 8 112 8 66 22 26 42 2z" fill="#ffffff30" stroke="#ffffffd0" stroke-width="2"/><path d="M42 12V196" stroke="#ffffff70" stroke-width="1.5"/><path id="rl" d="M34 14C18 42 8 74 8 112c0 38 9 68 18 84" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0"/><path id="rr" d="M50 14c16 28 26 60 26 98 0 38-9 68-18 84" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0"/></svg><div id="wt"></div></div><span class="b">Tighter</span></div>
 <div id="say" role="status"></div>
-<div id="bar" hidden><button id="hold">Pause</button><span><button id="tl">Tilt</button><button id="view">Follow</button><button id="snd">Sound on</button></span></div>
-<div id="title"><h1>Inside the wave</h1><p id="sub">Best with sound. Wait for the set.</p><div><span id="load">Filling the ocean</span><button id="go" hidden>Paddle out</button><button id="tv">Play on a TV</button></div>
+<div id="bar" hidden><button id="hold">Pause</button><span><button id="view">Follow</button><button id="snd">Sound on</button></span></div>
+<div id="title"><h1>Inside the wave</h1><p id="sub">Best with sound. Wait for the set.</p><div><span id="load">Filling the ocean</span><button id="go" hidden>Paddle out</button><button id="tv" hidden>Play on this screen</button></div><p id="tvmsg" role="status"></p>
 <div id="pair" hidden><div id="qr"></div><p id="pairmsg"></p><p>or enter <b id="code"></b></p><button id="unpair">Cancel</button></div></div>
-<div id="tvp" hidden role="dialog" aria-label="Play on a TV"><div>
-<h2>Play on a TV</h2>
-<h3>Your phone is the board</h3>
-<p>Open this page on a Mac or iPad and AirPlay that to the TV. Point your phone camera at the code it shows, and steer by tilting the phone.</p>
-<button id="big">This is the big screen</button><button id="brd">This phone is the board</button>
-<h3>Only a phone</h3>
-<p>Mirror your phone to the TV from Control Center, then turn it sideways and tilt it. The phone shows the same picture as the TV.</p>
-<button id="one">Tilt with this phone</button>
-<p id="tvmsg" role="status"></p>
-<button id="cpy" class="q">Copy link</button><button id="tvx" class="q">Close</button></div></div>
-<div id="ctl" hidden><div class="r"><button id="cleave">Leave</button><button id="cpause">Pause</button><button id="crec">Level</button></div>
+<div id="ctl" hidden><div class="r"><button id="cleave">Leave</button><button id="cpause">Pause</button><button id="crec">Line up</button></div>
 <p id="cs" role="status"></p><form id="cform" hidden><input id="cin" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code on the big screen" placeholder="Code"><button>Connect</button></form>
 <div id="cb" aria-hidden="true"><svg viewBox="0 0 84 204"><path d="M42 2C62 26 76 66 76 112c0 38-9 68-18 84q-16 8-32 0C17 180 8 150 8 112 8 66 22 26 42 2z" fill="#fdf6e3"/><path d="M29 26C18 48 12 80 12 112c0 34 7 62 15 80M55 26c11 22 17 54 17 86 0 34-7 62-15 80" fill="none" stroke="#1b6f8c" stroke-width="3"/><path d="M17 158h50q-3 24-9 38-16 8-32 0-6-14-9-38z" fill="#f08a5d"/><path d="M42 8v188" stroke="#0b2a3866" stroke-width="1"/></svg><i id="cw"></i></div>
 <p id="chelp"></p></div>

@@ -8,26 +8,23 @@ It runs on WebGL 2 with no build step and no framework.
 
 ## Play
 
-Open the page and tap **Paddle out**.
+You need two screens: a big one for the wave, and a phone, which is the board.
 
-| | Touch | Keyboard | Phone tilt |
-|---|---|---|---|
-| Paddle | Hold anywhere | Space | Hold the screen |
-| Turn | Slide left or right | Left, Right | Roll the phone |
-| Go faster | Slide up | Up | Nose down |
-| Slow down, turn tighter | Slide down | Down | Nose up |
+1. Open the page on a computer, or on a Mac or iPad sent to the TV with AirPlay, and choose **Connect a phone**.
+2. Point the phone camera at the code, choose **This phone is the board**, and allow motion.
+3. Hold the phone flat like a board, pointing at the screen. The board in the water copies it.
 
-- **Barrel:** weight back to let it cover you, weight forward to race out before it shuts.
-- **Pumping:** nose down as you drop, up as you climb. Only a rhythm that matches the wave adds speed.
-- `V` switches to the surfer's view, `M` mutes, `P` pauses.
+The angle has to be right, as it does on a real board:
 
-## Play on a TV
+- **Paddle:** hold your thumb on the phone. That also sets how you are holding it as flat. **Line up** does the same at any time.
+- **Take off:** tip the nose down as the wave lifts you. Stay flat and it rolls under you. Too steep and the nose digs in.
+- **Bottom:** lift the nose before you reach the flats, or it goes under.
+- **Turn:** point the phone where you want to go. Lean it the same way to turn harder. Leaning the wrong way skids.
+- **Pump:** nose down as you drop, up as you climb. Shaking it only slows you down.
 
-1. Open the page on a Mac or iPad and AirPlay it to the TV (any computer connected to the TV works too).
-2. Tap **Play on a TV**, then **This is the big screen**.
-3. Point your phone camera at the code and tap **This phone is the board**.
+The wave also runs on one screen with a thumb or the arrow keys, but it is made for two.
 
-With only a phone, mirror it to the TV and choose **Tilt with this phone**.
+## How the screens connect
 
 The phone and the big screen connect directly to each other over WebRTC. The public [PeerJS](https://peerjs.com) server introduces them, so both need internet access. Only tilt readings and game status are sent.
 

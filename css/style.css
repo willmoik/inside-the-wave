@@ -32,4 +32,4 @@ h1{font-weight:300;font-size:clamp(40px,10vw,68px);line-height:1.05;margin:0;let
 #cb{--flow:0;position:relative;flex:1;min-height:0;aspect-ratio:84/204;filter:drop-shadow(0 0 calc(var(--flow)*34px) #fff)}#cb svg{height:100%;width:100%;display:block}#cw{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:#04202bcc;border:3px solid #fff}
 .tvmode #title>p{display:none}.tvmode #pair{margin-top:auto}.tvmode{cursor:none}.tvmode #bar{display:none!important}.tvmode #title,.tvmode #pause{cursor:auto}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-#qr{width:min(38vh,300px);height:min(38vh,300px);background:#fff;border-radius:14px;overflow:hidden}#qr:empty{display:none}#qr svg{display:block;width:100%;height:100%}
+.tvmode #bd{display:none}#title #tv{font-size:16px;opacity:.85}#title #tvmsg{min-height:1.4em;margin:0}#qr{width:min(38vh,300px);height:min(38vh,300px);background:#fff;border-radius:14px;overflow:hidden}#qr:empty{display:none}#qr svg{display:block;width:100%;height:100%}
