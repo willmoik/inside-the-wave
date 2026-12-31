@@ -19,7 +19,7 @@ The angle has to be right, as it does on a real board:
 - **After a wave:** choose **Surf again**, **Change spot** or **Menu**, on either screen. **Pause** has the same choices.
 - **Look around:** each spot has its own sea life under the water when you fall. About one wave in seven, dolphins ride with you. Add `?dolphins` to the address to see them every time.
 - **Paddle:** hold your thumb on the phone. The first press also sets how you are holding it as flat. **Line up** does the same at any time.
-- **Pick a surfer and a spot** in the line-up. Eight surfers, all equally able: only their look and style differ. Spots: Pipeline (barrels, a left), Waikiki (small and slow), Malibu (long walls to carve), Jeffreys Bay (fast, short barrels) and Nazaré (giant).
+- **Pick a spot** in the line-up: Pipeline (barrels, a left), Waikiki (small and slow), Malibu (long walls to carve), Jeffreys Bay (fast, short barrels) and Nazaré (giant).
 - **Follow the picture:** the solid amber board shows how to hold the phone and the white outline shows how you are holding it. They turn green when they match.
 - **Take off:** point the phone at the beach, about 45 degrees left (right at Pipeline), and tip the nose down as the wave lifts you. Point along the wave or stay flat and it rolls under you.
 - **Set your line:** once he is up, swing the phone back to the TV and ease the nose up. Keep going straight and the foam gets you.
@@ -47,8 +47,8 @@ Then open `http://localhost:8000`. Phones only share tilt over HTTPS, so test th
 - `index.html`, `css/style.css`: the page and its overlays
 - `js/wave.js`: the shape of the wave, and how much water the light passes through
 - `js/shaders.js`: water, sky, surfer, spray and post-processing
-- `js/surfer.js`: the surfer's body, packed
-- `js/body.js`: skeleton, limb solving, ragdoll and the board's shape
+- `js/surfer.js`: the surfer: body, hair, skeleton and materials, packed
+- `js/body.js`: moves the skeleton, solves the limbs, ragdoll, and the board's shape
 - `js/sea.js`: wind swell (FFT) and the foam map
 - `js/game.js`: physics, camera, sound, controls, tilt and the TV link
 - `vendor/`: PeerJS and qrcode-generator, both MIT licensed
@@ -58,4 +58,4 @@ Hosted with GitHub Pages from the root of `main`.
 
 ## Credits
 
-The surfer is made from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base body, released as CC0 (public domain).
+The surfer is a stock body and Mixamo-style skeleton from [MPFB](https://github.com/makehumancommunity/mpfb2), the MakeHuman add-on for Blender. MakeHuman's body is released as CC0 (public domain).
