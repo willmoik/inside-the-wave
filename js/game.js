@@ -434,7 +434,7 @@ function showEnd(){const e=$('end'),n=$('endn'),r=S.pts||0,o=S.old;$('endt').tex
   const t0=performance.now(),up=()=>{if(e.hidden)return;const k=calm?1:min(1,(performance.now()-t0)/700);n.textContent=round(r*(1-(1-k)**3));if(k<1)requestAnimationFrame(up)};up();if(S.beat)[1,3,5].forEach((q,i)=>pip(q,.55+i*.11))}
 function again(){if(paused)pause();if(phase=='title')return;$('end').hidden=true;if(!trans||fresh_){trans=.001;fresh_=0}}
 // the line-up: whoever is next sits facing you, with the shore behind. Choosing happens here, on the water
-let lined=0,dare='';function lineup(d=''){if(paused)pause();audio();lined=1;dare=d;toastE=0;for(const i of ['end','bar','sheet','title'])$(i).hidden=true;trans=0;fade=0;goSpot();startSet();light(0);phase='title';cam.cut=1;$('lu').hidden=false;$('pair').hidden=true;showWho()}
+let lined=0,dare='';function lineup(d=''){if(paused)pause();audio();lined=1;dare=d;toastE=0;say('',1);$('pm').classList.remove('on');for(const i of ['end','bar','sheet','title'])$(i).hidden=true;trans=0;fade=0;goSpot();startSet();light(0);phase='title';cam.cut=1;$('lu').hidden=false;$('pair').hidden=true;showWho()}
 const menu=()=>lineup();
 function pass(){const b=BEST[SP().n];tries=0;setWho(who+1);lineup(b?`Beat ${b[0]}`:'Your turn')}
 function go_(){if(phase!='title'||trans)return;audio();trans=.001;fresh_=0}
