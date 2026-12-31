@@ -16,12 +16,12 @@ You need two screens: a big one for the wave, and a phone, which is the board.
 
 The angle has to be right, as it does on a real board:
 
-- **Paddle:** hold your thumb on the phone. That also sets how you are holding it as flat. **Line up** does the same at any time.
-- **Take off:** tip the nose down as the wave lifts you. Stay flat and it rolls under you. Too steep and the nose digs in.
-- **Bottom:** lift the nose before you reach the flats, or it goes under.
+- **Paddle:** hold your thumb on the phone. The first press also sets how you are holding it as flat. **Line up** does the same at any time.
+- **Take off:** point the phone left, toward the beach, about 45 degrees, and tip the nose down as the wave lifts you. Point along the wave or stay flat and it rolls under you.
+- **Set your line:** once he is up, swing the phone back to the TV and ease the nose up. Keep going straight and the foam gets you.
 - **Turn:** point the phone where you want to go. Lean it the same way to turn harder. Leaning the wrong way skids.
-- **Barrel:** lift the nose to let the wave cover you, keep steering to hold the middle, then nose down to race out.
-- **Pump:** nose down up high, nose up down low. It only pays when the board really climbs and drops. Shaking it slows you down.
+- **Barrel:** lift the nose to let the wave cover you, sit low on the face and keep steering, then pump to race out.
+- **Pump:** nose down as you drop, nose up as you climb, on the open face or in the barrel. Shaking it slows you down.
 
 The wave also runs on one screen with a thumb or the arrow keys, but it is made for two.
 

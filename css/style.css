@@ -13,14 +13,14 @@ h1{font-weight:300;font-size:clamp(40px,10vw,68px);line-height:1.05;margin:0;let
 #go,#back{border:1.5px solid #ffffffd9;border-radius:30px;padding:15px 34px;font-size:19px;background:#04222e55}
 #pause{justify-content:center;gap:18px;background:#04141c99}
 #bar{position:fixed;top:max(6px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));display:flex;justify-content:space-between;opacity:.85;pointer-events:none}#bar button{pointer-events:auto;font-size:15px}
-#say{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12vh);transform:translateX(-50%);width:min(88vw,520px);text-align:center;font-size:clamp(20px,5.2vw,26px);line-height:1.25;font-weight:400;text-shadow:0 0 22px #001824,0 1px 5px #001824cc;opacity:0;transition:opacity .7s;pointer-events:none}
+#say{position:fixed;right:max(3vw,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 62px);max-width:min(84vw,7.2em);text-align:right;text-wrap:balance;font-size:clamp(38px,10.5vmin,170px);line-height:1.02;font-weight:600;letter-spacing:-.01em;opacity:0;transition:opacity .25s;pointer-events:none}.tvmode #say{top:4vh}
 /* the board under your thumb: where the dot sits is where your weight is */
 #bd{position:fixed;left:50%;top:calc(100% - 128px - env(safe-area-inset-bottom));width:84px;height:204px;margin:-102px -42px;opacity:0;transition:opacity .6s;pointer-events:none;font-size:15px;font-weight:500;text-align:center;text-shadow:0 1px 8px #001824}
 #bd.on{opacity:.6}#bd.on.held{opacity:.92;transition:opacity .15s}
 #bd svg{display:block;width:100%;height:100%;overflow:visible}#bd span{position:absolute;left:-40px;right:-40px;opacity:0;transition:opacity .6s}#bd.teach span{opacity:1}
 #bd .f{top:-26px}#bd .b{bottom:-25px}
 #wt{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:#fff;box-shadow:0 2px 14px #001824aa}
-@media (orientation:landscape){#bd{left:calc(100% - 110px - env(safe-area-inset-right));top:calc(100% - 146px)}#say{top:calc(env(safe-area-inset-top) + 9vh)}}
+@media (orientation:landscape){#bd{left:calc(100% - 110px - env(safe-area-inset-right));top:calc(100% - 146px)}}
 #title>div:not(#pair){display:flex;flex-direction:column;align-items:center;gap:6px}#tv{font-size:16px;min-height:44px}
 #pair{gap:10px;display:grid;justify-items:center;flex:none}.tvmode #title{padding-top:5vh;padding-bottom:4vh}#pair p{max-width:36ch;margin:0;font-size:20px}#pair b{font-size:26px;font-weight:500;letter-spacing:.12em}
 #tvp{position:fixed;inset:0;overflow-y:auto;background:#04202b;padding:max(24px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));display:flex;touch-action:pan-y}
@@ -33,4 +33,4 @@ h1{font-weight:300;font-size:clamp(40px,10vw,68px);line-height:1.05;margin:0;let
 .tvmode #title>p{display:none}.tvmode #pair{margin-top:auto}.tvmode{cursor:none}.tvmode #bar{display:none!important}.tvmode #title,.tvmode #pause{cursor:auto}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .tvmode #bd{display:none}#title #tv{font-size:16px;opacity:.85}#title #tvmsg{min-height:1.4em;margin:0}#qr{width:min(38vh,300px);height:min(38vh,300px);background:#fff;border-radius:14px;overflow:hidden}#qr:empty{display:none}#qr svg{display:block;width:100%;height:100%}
-#say:not(:empty){background:#04202ba8;border-radius:22px;padding:.32em .85em;width:max-content;max-width:min(86vw,24em);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#say.hot:not(:empty){background:#f08a5d;color:#04141c;text-shadow:none;font-weight:500}
+#say{color:#fff;background:#04202bb8;border-radius:.3em;padding:.16em .36em .2em}#say.hot{background:#f08a5d;color:#04141c}
