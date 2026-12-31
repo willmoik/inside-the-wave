@@ -170,7 +170,7 @@ void main(){float s=abs(E),f=texture(uTex,vec2(W.x*.33,E*.4+W.y*.05)).b*.6+textu
  float a=smoothstep(.62-.42*core-.2*ed,1.05-.3*core,f+.22)*pow(clamp(1.-W.y,0.,1.),1.6)*smoothstep(1.,.75,s)*uAl;vec3 c=uLit*.42+uZen*.5+uHor*.42;a=ok1(clamp(a,0.,1.),0.);o=vec4(c*a,a);}`;
 
 // what you see when it holds you under
-const FUNDER=HEAD+SKYFN+`in vec2 v;out vec4 o;uniform float uT,uA,uAsp;uniform vec3 uAbs;uniform sampler2D uTex;
+const FUNDER=HEAD+SKYFN+`in vec2 v;out vec4 o;uniform float uT,uA,uAsp,uKind,uTn;uniform vec3 uAbs;uniform sampler2D uTex;
 void main(){vec2 p=(v-.5)*vec2(uAsp,1.)*2.;float r=(1.-uA)*(1.-uA)*2.4*sin(uT*.9)+.12*sin(uT*.4);p=mat2(cos(r),sin(r),-sin(r),cos(r))*p;
  float up=p.y+.9;vec2 s=vec2(.2,2.6);vec2 d=p-s;float an=atan(d.x,-d.y);
  float ray=texture(uTex,vec2(an*.55+uT*.010,.2+uT*.006)).a*texture(uTex,vec2(an*1.3-uT*.013,.7)).a;ray=smoothstep(.17,.42,ray);
@@ -178,6 +178,14 @@ void main(){vec2 p=(v-.5)*vec2(uAsp,1.)*2.;float r=(1.-uA)*(1.-uA)*2.4*sin(uT*.9
  vec3 w=exp(-uAbs*dep*1.5);vec3 c=(uZen*.5+uSunC*.13)*w;
  c+=uSunC*w*ray*exp(-length(d)*.42)*.95;
  vec2 sf=p/(max(1.55-p.y,.12));float ca=texture(uTex,sf*.22+uT*.02).b*texture(uTex,sf*.31-uT*.017+.3).b;c+=uSunC*w*smoothstep(.25,.7,ca)*smoothstep(-.1,1.2,p.y)*1.6;
+  // the bottom: reef, sand or kelp forest floor. Nazare drops away into the canyon
+ vec3 wd=(uZen*.5+uSunC*.13)*exp(-uAbs*5.)*.62;
+ c=mix(c,wd,.55*smoothstep(.35,-.5,p.y));
+ if(uKind>3.5)c*=mix(1.,.35,smoothstep(.2,-1.,p.y));
+ else{vec3 d3=normalize(vec3(p*uTn,-1.));if(d3.y<-.01){float s=2.7/-d3.y;vec2 q=d3.xz*s;float rf=smoothstep(.44,.60,texture(uTex,q*.045+.2).a+(uKind<.5?.14:uKind<1.5?.0:uKind<2.5?.05:-.14));
+  float rp=texture(uTex,vec2(q.x*.12+texture(uTex,q*.05).x*.25,q.y*.55)).a;vec3 sd=(uKind>1.5&&uKind<2.5?vec3(.40,.35,.25):vec3(.66,.60,.46))*(.75+.5*rp),rc=mix(vec3(.20,.17,.13),vec3(.44,.31,.27),texture(uTex,q*.21).b)*(.6+.8*texture(uTex,q*.47).a);
+  float cs=texture(uTex,q*.13+uT*.013).b*texture(uTex,q*.19-uT*.011+.3).b;vec3 L=uSunC*exp(-uAbs*1.2)*(.24+.9*smoothstep(.22,.62,cs))+uZen*.35;
+  vec3 fl=mix(sd,rc,rf)*L*exp(-uAbs*s*.35);c=mix(c,mix(wd,fl,exp(-s*.085)),smoothstep(-.01,-.05,d3.y));}}
  float bub=0.;for(int i=0;i<4;i++){float k=float(i)+1.;vec2 q=p*(1.4+k*.9)+vec2(sin(uT*.7+k)*.2,-uT*(.5+.22*k));float b=texture(uTex,q*.13+k*.31).b*texture(uTex,q*.31+k*.17).a;bub+=smoothstep(.36,.6,b)/k;}
  float cl=smoothstep(.2,1.,texture(uTex,p*.16+vec2(uT*.03,-uT*.05)).a+.55-uA*1.4);
  c=mix(c,(uZen*.4+uSunC*.17)*sqrt(w),clamp(bub*.55*(1.-uA)+cl*.75,0.,.95));

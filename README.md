@@ -16,6 +16,8 @@ You need two screens: a big one for the wave, and a phone, which is the board.
 
 The angle has to be right, as it does on a real board:
 
+- **After a wave:** choose **Surf again**, **Change spot** or **Menu**, on either screen. **Pause** has the same choices.
+- **Look around:** each spot has its own sea life under the water when you fall. About one wave in seven, dolphins ride with you. Add `?dolphins` to the address to see them every time.
 - **Paddle:** hold your thumb on the phone. The first press also sets how you are holding it as flat. **Line up** does the same at any time.
 - **Pick a spot:** Pipeline (barrels, a left), Waikiki (small and slow), Malibu (long walls to carve), Jeffreys Bay (fast, short barrels) or Nazaré (giant). Choose on the big screen, or on the phone at any time.
 - **Follow the picture:** the orange board shows how to hold the phone and the white one shows how you are holding it. They turn green when they match.
