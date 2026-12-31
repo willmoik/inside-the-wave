@@ -33,3 +33,4 @@ h1{font-weight:300;font-size:clamp(40px,10vw,68px);line-height:1.05;margin:0;let
 .tvmode #title>p{display:none}.tvmode #pair{margin-top:auto}.tvmode{cursor:none}.tvmode #bar{display:none!important}.tvmode #title,.tvmode #pause{cursor:auto}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .tvmode #bd{display:none}#title #tv{font-size:16px;opacity:.85}#title #tvmsg{min-height:1.4em;margin:0}#qr{width:min(38vh,300px);height:min(38vh,300px);background:#fff;border-radius:14px;overflow:hidden}#qr:empty{display:none}#qr svg{display:block;width:100%;height:100%}
+#say:not(:empty){background:#04202ba8;border-radius:22px;padding:.32em .85em;width:max-content;max-width:min(86vw,24em);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#say.hot:not(:empty){background:#f08a5d;color:#04141c;text-shadow:none;font-weight:500}

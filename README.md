@@ -20,7 +20,8 @@ The angle has to be right, as it does on a real board:
 - **Take off:** tip the nose down as the wave lifts you. Stay flat and it rolls under you. Too steep and the nose digs in.
 - **Bottom:** lift the nose before you reach the flats, or it goes under.
 - **Turn:** point the phone where you want to go. Lean it the same way to turn harder. Leaning the wrong way skids.
-- **Pump:** nose down as you drop, up as you climb. Shaking it only slows you down.
+- **Barrel:** lift the nose to let the wave cover you, keep steering to hold the middle, then nose down to race out.
+- **Pump:** nose down up high, nose up down low. It only pays when the board really climbs and drops. Shaking it slows you down.
 
 The wave also runs on one screen with a thumb or the arrow keys, but it is made for two.
 

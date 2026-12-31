@@ -66,10 +66,10 @@ void main(){
   float far=smoothstep(1.5,9.,abs(q.x))*smoothstep(44.,30.,abs(q.x));
   float ga=L.x*.0429515+L.y*.0859029+uT*.85;vec4 sw=textureLod(uSea,L/64.,1.);y+=far*(.20*sin(ga)+1.1*sw.r);
   {vec2 d=.20*cos(ga)*vec2(.0429515,.0859029)+1.1*sw.gb;n=normalize(n+far*vec3(-d.x,0.,d.y));} // tilt the light with the swell
-  float b=textureLod(uTex,L*vec2(1./64.,1./64.),2.).a-.5;vec3 p=vec3(x,y,-q.x*uH)+n*b*uH*.06*(1.-far)*smoothstep(1.2,.2,abs(q.y-.45));
+  float b=textureLod(uTex,L*vec2(1./64.,1./64.),2.).a-.5;vec3 p=vec3(x,y,-q.x*uH)+n*b*uH*.06*(1.-far)*smoothstep(1.2,.2,abs(q.y-.45))*(1.-.92*smoothstep(8.6,10.,aR)*smoothstep(16.,14.4,aR));
   // ragged lip
-  float lip=smoothstep(9.8,11.3,aR)*smoothstep(13.4,12.,aR)*smoothstep(2.,-.4,aU)*uHol;
-  p+=vec3(0.,1.,-.6)*lip*(textureLod(uTex,vec2(L.x/16.,uT*.05),0.).a-.5)*uH*.17;
+  float lip=smoothstep(10.7,11.5,aR)*smoothstep(12.7,11.9,aR)*smoothstep(2.,-.4,aU)*uHol;
+  p+=vec3(0.,1.,-.6)*lip*(textureLod(uTex,vec2(L.x/16.,uT*.05),0.).a-.5)*uH*.09;
   P=p;N=n;R=aR;U=aU;gl_Position=uVP*vec4(p,1.);}`;
 
 const FWAVE=HEAD+SKYFN+`
