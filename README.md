@@ -17,11 +17,13 @@ You need two screens: a big one for the wave, and a phone, which is the board.
 The angle has to be right, as it does on a real board:
 
 - **Paddle:** hold your thumb on the phone. The first press also sets how you are holding it as flat. **Line up** does the same at any time.
-- **Take off:** point the phone left, toward the beach, about 45 degrees, and tip the nose down as the wave lifts you. Point along the wave or stay flat and it rolls under you.
+- **Pick a spot:** Pipeline (barrels, a left), Waikiki (small and slow), Malibu (long walls to carve), Jeffreys Bay (fast, short barrels) or Nazaré (giant). Choose on the big screen, or on the phone at any time.
+- **Follow the picture:** the orange board shows how to hold the phone and the white one shows how you are holding it. They turn green when they match.
+- **Take off:** point the phone at the beach, about 45 degrees left (right at Pipeline), and tip the nose down as the wave lifts you. Point along the wave or stay flat and it rolls under you.
 - **Set your line:** once he is up, swing the phone back to the TV and ease the nose up. Keep going straight and the foam gets you.
 - **Turn:** point the phone where you want to go. Lean it the same way to turn harder. Leaning the wrong way skids.
 - **Barrel:** lift the nose to let the wave cover you, sit low on the face and keep steering, then pump to race out.
-- **Pump:** nose down as you drop, nose up as you climb, on the open face or in the barrel. Shaking it slows you down.
+- **Pump:** nose down as you drop, nose up as you climb, on the open face or in the barrel. Shaking it slows you down. The bar at the bottom says whether each pump worked.
 
 The wave also runs on one screen with a thumb or the arrow keys, but it is made for two.
 

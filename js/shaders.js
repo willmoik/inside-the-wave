@@ -12,7 +12,7 @@ vec3 sky(vec3 d,float l){return textureLod(uSky,skyUV(normalize(d)),l).rgb;}
 const VQ=HEAD+`out vec2 v;void main(){v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,.99999,1.);}`;
 
 // sky, clouds and island baked once per time of day
-const FSKYBAKE=HEAD+`in vec2 v;out vec4 o;uniform vec3 uSun,uSunC,uHor,uZen,uLand;uniform float uCov,uSeed;
+const FSKYBAKE=HEAD+`in vec2 v;out vec4 o;uniform vec3 uSun,uSunC,uHor,uZen,uLand;uniform float uCov,uSeed,uKind;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float n(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
 const mat2 R=mat2(.8,.6,-.6,.8);
@@ -37,15 +37,26 @@ void main(){
   }
   // jagged green island on the shore side, layered into haze
   float sideA=az+1.45; // 0 = straight at the beach
+  // 0 Pipeline: green ridges. 1 Waikiki: Diamond Head and hotels. 2 Malibu: dry hills and the pier. 3 J-Bay: low dunes. 4 Nazare: the cliff and its lighthouse
   for(int i=0;i<3;i++){float fi=float(i);
     float eb=(sideA-.15+fi*.22)/(1.05-fi*.22);eb*=eb;float env=exp(-min(eb*eb,60.));
     float h=(ridge(az,2.2+fi*1.3,3.7+fi*9.1)-.36)*(.30-fi*.075)*env;
+    if(uKind>.5){float sA=az+1.45;
+      if(uKind<1.5){h=i==0?.030*ridge(az,3.,2.)*smoothstep(1.7,1.,abs(sA)):i==1?(smoothstep(1.28,1.06,sA)*smoothstep(.56,.80,sA)*(.085+.028*smoothstep(1.02,1.10,sA)-.014*smoothstep(.10,.0,abs(sA-.94)))+.005*ridge(az,24.,1.))*step(.5,sA):(.012+.055*pow(h1(vec2(floor(az*52.),4.)),1.6))*step(.18,fract(az*52.))*smoothstep(.70,.50,sA)*smoothstep(-1.,-.6,sA);}
+      else if(uKind<2.5)h=(.085-.022*fi)*(.35+.9*n(vec2(az*(2.6+fi*2.),fi*7.+3.)))*smoothstep(1.75-fi*.15,.7,sA)*smoothstep(-2.4,-1.,sA)+.0035*n(vec2(az*60.,fi));
+      else if(uKind<3.5)h=(i==0?.052*(.4+.8*n(vec2(az*2.2,9.)))*smoothstep(.2,1.2,sA):.018-.004*fi+.010*n(vec2(az*(7.+fi*5.),fi*3.)))*smoothstep(1.7,1.1,sA);
+      else h=i==0?.03*n(vec2(az*3.,2.))*smoothstep(1.2,.3,sA):i==1?0.:(.098+.010*n(vec2(az*14.,1.))+.006*n(vec2(az*50.,5.)))*smoothstep(1.015,.96+.02*n(vec2(y*90.,3.)),sA);}
     float m=smoothstep(.0,.0022,h-y)*step(-.002,y);
     float t=y/max(h,.001),sl=ridge(az+y*.6,9.+fi*4.,1.+fi*5.);
     vec3 g=uLand*(.35+.75*sl)*(uSunC*.22+uZen*.55+.05);
     g=mix(g,uHor*.92+uZen*.12,clamp((.80-fi*.24)+.22*(1.-t),0.,1.));
+    if(uKind>.5&&uKind<1.5&&i==2)g=mix(uHor,vec3(.80,.78,.74)*(uSunC*.16+uZen*.3),.62)*(.86+.14*step(.45,fract(y*420.)));
+    if(uKind>3.5&&i==2)g=mix(uLand*(uSunC*.20+uZen*.6)*(.55+.7*n(vec2(az*70.,y*260.)))*(.8+.3*sin(y*430.+4.*n(vec2(az*9.,y*40.)))),uHor,.30);
     col=mix(col,g,m);
   }
+  {float sA=az+1.45;
+   if(uKind>1.5&&uKind<2.5){float on=smoothstep(.62,.64,sA)*smoothstep(1.02,1.01,sA),dk=smoothstep(.0008,.0,abs(y-.0125)-.0012),lg=step(fract(az*95.),.16)*step(y,.012)*step(0.,y),hs=step(abs(sA-.985),.018)*step(y,.024+.004*(1.-abs(sA-.985)/.018))*step(.012,y);col=mix(col,mix(vec3(.10,.08,.07),uHor,.30),on*max(max(dk,lg*.8),hs));}
+   if(uKind>3.5){float bx=step(abs(sA-.905),.034)*step(y,.122)*step(.09,y),tw=step(abs(sA-.925),.0065)*step(y,.147)*step(.09,y),cp=step(abs(sA-.925),.0085)*step(y,.157)*step(.146,y);vec3 wl=mix(vec3(.62,.50,.36)*(uSunC*.2+uZen*.5),uHor,.25);col=mix(col,wl,max(bx,tw));col=mix(col,mix(vec3(.62,.10,.07),uHor,.2),cp);}}
   if(y<0.)col=mix(uHor*.8,uZen*.22,1.-exp(y*7.));
   o=vec4(ok(col,uHor),1.);}`;
 
