@@ -145,7 +145,7 @@ void main(){
   o=vec4(ok(c,uBody),1.);}`;
 
 // spray, mist and boil: positions come from the seed and the clock
-const VPART=HEAD+`layout(location=0)in vec4 aS;layout(location=1)in vec4 aD;uniform mat4 uVP;uniform vec3 uEye;uniform float uH,uT,uHol,uVp,uPx,uKind,uAmp,uCurl;out vec4 C;out float Q;
+const VPART=HEAD+`layout(location=0)in vec4 aS;layout(location=1)in vec4 aD;uniform mat4 uVP;uniform vec3 uEye;uniform vec3 uMe;uniform float uH,uT,uHol,uVp,uPx,uKind,uAmp,uCurl;out vec4 C;out float Q;
 void main(){vec3 p;float a,s;Q=aS.w*61.;
  if(uKind>.5){p=aS.xyz;s=aS.w;a=aD.x;Q=aD.y;C=vec4(1.,1.,1.,a);}
  else{float k=aD.x,life=mix(1.1,2.6,aS.z);float ag=fract(uT/life+aS.w),t=ag*life;float g=aS.x,h=aS.y;
@@ -157,7 +157,7 @@ void main(){vec3 p;float a,s;Q=aS.w*61.;
     float so=1.-uHol,u=mix(-6.2,-1.2,so)-g*g*22.;float mh=mix(.78,.3,clamp((-u-5.)/18.,0.,1.));p=vec3(u*uH,uH*mh*(.25+.85*h)+sin(ag*3.14)*uH*.16,-(1.5*(1.-h*.75)+.5*aD.z)*uH);s=uH*(.26+.28*aD.y);a=.5*sin(ag*3.14)*smoothstep(26.,8.,-u);}
   else{ // breath of the barrel, drifting out past you
     p=vec3((-5.6+4.6*ag*aD.y)*uH,uH*(.25+.5*h),-(.15+.8*aD.z)*uH);s=.5+1.6*ag;a=.085*(1.-ag)*smoothstep(0.,.2,ag)*uHol*smoothstep(3.,9.,length(p-uEye));}
-  p.y*=mix(.4,1.,uAmp);C=vec4(1.,1.,1.,a*uCurl);}
+  p.y*=mix(.4,1.,uAmp);vec3 sg=uMe-uEye;float sk=clamp(dot(p-uEye,sg)/dot(sg,sg),0.,1.05);a*=mix(1.,smoothstep(.5,2.6,length(p-uEye-sg*sk)-s*.35),step(-500.,uMe.y));C=vec4(1.,1.,1.,a*uCurl);}
  vec3 e=p-uEye;float D=length(e);C.a*=smoothstep(.5,2.6,D);gl_Position=uVP*vec4(p,1.);gl_PointSize=min(uPx*s/max(gl_Position.w,.1),420.);
  C.rgb=normalize(e);}`;
 const FPART=HEAD+SKYFN+`in vec4 C;in float Q;out vec4 o;uniform sampler2D uTex;uniform float uT;uniform vec3 uLit;
