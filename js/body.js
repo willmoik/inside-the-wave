@@ -65,13 +65,13 @@ function limp(){const g=rag,p=g.p,hc=M3(p.thL,p.thR,.5),up=A(p.nk,hc,-1),Fh=fr(u
   const sd=N(A(an,kn,-1)),z=N(A(Fh[2],sd,-D(Fh[2],sd)));q['fd'+s]=N(A(sd,z,.9));q['fu'+s]=N(A(z,sd,-.9))}
  limbs(q);const F=N(A(p.bn,p.bt,-1)),r=A(p.br,M3(p.bn,p.bt,.5),-1),rr=N(A(r,F,-D(r,F)));board(M3(p.bn,p.bt,.5),F,X(rr,F),rr);return hip}
 /* ---- mesh: body from the file, board made here ---- */
-function mesh(){const b=Uint8Array.from(atob(BODY.b),c=>c.charCodeAt(0)),n=BODY.n,dv=new DataView(b.buffer),S=19,v=new Float32Array(n*S),o1=n*6,o2=o1+n*3,o3=o2+n*4,o4=o3+n*4;let o5=o4+n;o5+=o5&1;
- // each vertex: place, normal, 4 bones, 4 weights, [material, sway], colour (or where it is on the head, for hair)
- for(let i=0;i<n;i++){const o=i*S,m=b[o4+i],hair=m==5;for(let k=0;k<3;k++){v[o+k]=dv.getUint16(i*6+k*2,true)/65535*BODY.sc+BODY.mn[k];v[o+3+k]=dv.getInt8(o1+i*3+k)/127;v[o+16+k]=BODY.colors[m][k]}for(let k=0;k<4;k++){v[o+6+k]=b[o2+i*4+k];v[o+10+k]=b[o3+i*4+k]/255}
+function mesh(){const n=BODY.n,T3=BODY.t*3,B=BODY.bin,dv=new DataView(B),S=19,v=new Float32Array(n*S),o0=n*6,oi=o0+n*4,o1=oi+T3*2,o2=o1+n*3,o3=o2+n*4,o4=o3+n*4,b=new Uint8Array(B);
+ // each vertex: place, normal, 4 bones, 4 weights, [material, sway], where it is on its picture
+ for(let i=0;i<n;i++){const o=i*S,m=b[o4+i];for(let k=0;k<3;k++){v[o+k]=dv.getUint16(i*6+k*2,true)/65535*BODY.sc+BODY.mn[k];v[o+3+k]=dv.getInt8(o1+i*3+k)/127}for(let k=0;k<2;k++)v[o+16+k]=dv.getUint16(o0+i*4+k*2,true)/65535;for(let k=0;k<4;k++){v[o+6+k]=b[o2+i*4+k];v[o+10+k]=b[o3+i*4+k]/255}
   for(let h=0;h<HALF.length;h++){const pa=bi[HALF[h][0]],pb=bi[HALF[h][1]];let x=-1,y=-1,z=-1;for(let k=0;k<4;k++){const w=v[o+10+k],q=v[o+6+k];if(!w)z=k;else if(q==pa)x=k;else if(q==pb)y=k}
    if(x>=0&&y>=0){const w=Math.min(v[o+10+x],v[o+10+y]);v[o+10+x]-=w;v[o+10+y]-=w;if(z<0)z=v[o+10+x]?y:x;v[o+6+z]=NB+1+h;v[o+10+z]=2*w}}
-  v[o+14]=m;if(hair){const d=(BODY.h-v[o+1])/.22;v[o+15]=Math.max(0,Math.min(.35,d*.4));v[o+16]=d*.4;v[o+17]=Math.atan2(v[o],v[o+2])*.35}}
- const idx=[];for(let i=0;i<BODY.t*3;i++)idx.push(dv.getUint16(o5+i*2,true));
+  v[o+14]=m;if(m==5)v[o+15]=Math.max(0,Math.min(.22,(v[o+1]-BODY.h+.06)*2.2))}
+ const idx=[];for(let i=0;i<BODY.t*3;i++)idx.push(dv.getUint16(oi+i*2,true));
  // the board: outline, rocker, foiled thickness, soft rails, three fins. 
  const [bw,be,bn]=[1,.62,.18],sx=x=>x,base=n;
  const wd=x=>.262*bw*Math.pow(Math.max(1-Math.pow(Math.abs(x+.06)/1.06,2.5),0),be)*(x>0?1-bn*x*x:1),NS=48,NR=18,pts=[],ids=[];const add=(p,q,m,e_,x0)=>{pts.push([sx(p[0]),p[1],p[2],...q,NB,0,0,0,1,0,0,0,m,e_,x0,p[1],p[2]/bw]);return base+pts.length-1};
@@ -82,29 +82,58 @@ function mesh(){const b=Uint8Array.from(atob(BODY.b),c=>c.charCodeAt(0)),n=BODY.
  const out=new Float32Array((base+pts.length)*S);out.set(v);pts.forEach((p,i)=>out.set(p,(base+i)*S));return{v:out,i:new Uint16Array([...idx,...ids]),S}}
 return{mats,NB,stand,board,fall,tumble,limp,mesh,get P(){return P},get rag(){return rag},drop(){rag=null},A,N,X,D,M3}};
 
-const VBODY=HEAD+`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aJ;layout(location=3)in vec4 aW;layout(location=4)in vec2 aM;layout(location=5)in vec3 aQ;
+const SKINV=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aJ;layout(location=3)in vec4 aW;layout(location=4)in vec2 aM;layout(location=5)in vec3 aQ;
 uniform mat4 uVP;uniform mat4 uB[30];uniform vec3 uSw;out vec3 P,Nn,B;out vec2 M;
 void main(){mat4 m=uB[int(aJ.x)]*aW.x+uB[int(aJ.y)]*aW.y+uB[int(aJ.z)]*aW.z+uB[int(aJ.w)]*aW.w;vec4 p=m*vec4(aP,1.);if(aM.x>4.5&&aM.x<5.5)p.xyz+=uSw*aM.y*aM.y;P=p.xyz;Nn=mat3(m)*aN;B=aQ;M=aM;gl_Position=uVP*vec4(p.xyz,1.);}`;
-const FBODY=HEAD+SKYFN+`in vec3 P,Nn,B;in vec2 M;out vec4 o;uniform vec3 uEye,uLit,uAmb,uBnc,uC,uF,uNn,uRr;uniform sampler2D uTex;uniform float uT;uniform vec3 uO[5];
-// uO: hair, board deck, stringer, rails, fins
+const VBODY=HEAD+SKINV;
+// depth only, for the sun's shadow and for how much sky each part can see
+const FSHD=HEAD+`in vec3 B;in vec2 M;in vec3 P,Nn;uniform sampler2D uHair;void main(){if(M.x>4.5&&M.x<5.5&&texture(uHair,B.xy).a<.5)discard;if(M.x>2.5&&M.x<3.5||M.x>5.5&&M.x<6.5)discard;}`;
+const SHFN=`uniform highp sampler2DShadow uSh,uUp;uniform mat4 uSM,uUM;
+float shTap(highp sampler2DShadow s,vec3 q){return texture(s,q);}
+float sunSh(vec3 p,vec3 n,float rad,float ang){vec3 q=(uSM*vec4(p+n*.012,1.)).xyz*.5+.5;if(any(greaterThan(abs(q-.5),vec3(.497))))return 1.;float s=0.,c=cos(ang),d=sin(ang);for(int i=0;i<12;i++){float a=float(i)*2.39996,l=sqrt((float(i)+.5)/12.)*rad;vec2 o=vec2(cos(a),sin(a))*l;s+=texture(uSh,vec3(q.xy+mat2(c,d,-d,c)*o,q.z-.0015));}return s/12.;}
+float skySee(vec3 p,vec3 n,float ang){float s=0.,c=cos(ang),d=sin(ang);for(int i=0;i<16;i++){float a=float(i)*2.39996,f=(float(i)+.5)/16.,l=sqrt(f);vec3 w=p+n*(.02+.10*l);vec3 q=(uUM*vec4(w,1.)).xyz*.5+.5;vec2 o=mat2(c,d,-d,c)*vec2(cos(a),sin(a))*l*.085;if(any(greaterThan(abs(q-.5),vec3(.49))))return 1.;s+=texture(uUp,vec3(q.xy+o,q.z-.006-.012*l));}return s/16.;}
+`;
+const FBODY=HEAD+SKYFN+SHFN+`in vec3 P,Nn,B;in vec2 M;out vec4 o;uniform vec3 uEye,uLit,uAmb,uBnc,uC,uF,uNn,uRr,uWp,uWn;uniform sampler2D uTex,uSuit,uSuitN,uSkin,uHair;uniform float uT,uWet,uBelow;uniform vec3 uO[5];
 float ln(float d,float w){return smoothstep(w,w*.35,abs(d));}
-void main(){vec3 V=normalize(uEye-P),n=normalize(Nn);if(!gl_FrontFacing&&(M.x>7.5||M.x>4.5&&M.x<5.5))n=-n;if(dot(n,V)<0.&&M.x<4.5)n=normalize(n+V*(-dot(n,V)+.02));vec3 al;float gl=.5,pw=60.,sss=0.,ao=1.,sheen=0.;
- if(M.x>7.5){al=mix(uO[4],vec3(.05,.17,.24),.35);gl=.8;}
- else if(M.x>6.5){float x=B.x,z=B.z;al=mix(uO[1],uO[2],ln(z,.007));al=mix(al,uO[3],smoothstep(.86,.90,M.y));
-  float wax=texture(uTex,vec2(x,z)*2.1).b;al=mix(al,al*.86+.05,step(0.,n.y)*smoothstep(.75,.2,abs(x+.1))*wax);if(x<-.62)al*=.93+.07*step(.5,fract(x*42.))*step(.5,fract(z*42.));gl=mix(1.,.55,wax*step(0.,dot(n,uNn)));pw=130.;
-  // the body shades the deck it stands on
-  ao=.80;}
- else if(M.x>4.5){float st=texture(uTex,vec2(B.y*7.,B.x*1.6)).a;al=uO[0]*(.74+.52*st);gl=.10;pw=12.;n=normalize(n+vec3(st-.5)*.4);sheen=.2;}
- else{al=B;
-  if(M.x>2.5){gl=.9;pw=120.;}
-  else if(M.x>1.5){gl=.24;pw=34.;sss=1.;}
-  else{gl=.16;sheen=.35;pw=14.;}
-  // arms and thighs close to the trunk see less sky
-  ao=mix(.72,1.,smoothstep(.0,.35,dot(P-uC,uNn)));ao*=mix(.72,1.,clamp(.62+.6*n.y+.35*abs(dot(n,uRr)),0.,1.));}
- float ns=dot(n,uSun),nl=clamp(ns,0.,1.),wr2=clamp(ns*.6+.4,0.,1.),nv=clamp(dot(n,V),M.x<4.5?.24:0.,1.),fr=pow(1.-nv,4.);
- vec3 c=al*(uLit*(nl*.95+wr2*.12)+uAmb*(.5+.5*n.y)*ao+mix(uBnc,vec3(dot(uBnc,vec3(.34))),max(sss*.75,.45))*(.55-.45*n.y)*ao);
- c+=sss*al*vec3(1.,.35,.2)*uLit*(.16*smoothstep(-.45,.25,ns)*(1.-nl)+.25*fr*pow(clamp(dot(-V,uSun),0.,1.),2.));
- vec3 h=normalize(V+uSun),r=reflect(-V,n);float sp=pow(max(dot(n,h),0.),pw*2.);c+=gl*uLit*sp*(1.1+pw*.012)*step(0.,ns);
- c+=gl*(uAmb*.6+sky(vec3(r.x,abs(r.y),r.z),4.)*.35)*(.03+fr*.62)*ao;c+=sheen*uLit*pow(max(dot(r,uSun),0.),9.)*.05;
- c+=uLit*fr*pow(clamp(dot(-V,uSun),0.,1.),2.)*.42;
- o=vec4(ok(c,al*.2),1.);}`;
+vec3 lin(vec3 c){return c*c*(c*.305306+.682171)+c*.012523;}
+// a bump from a picture, laid on the surface without stored tangents
+vec3 bump(vec3 n,vec2 uv,vec2 t){vec3 a=dFdx(P),b=dFdy(P);vec2 c=dFdx(uv),d=dFdy(uv);vec3 q=cross(b,n),r=cross(n,a),T=q*c.x+r*d.x,Bt=q*c.y+r*d.y;float m=inversesqrt(max(max(dot(T,T),dot(Bt,Bt)),1e-20));return normalize(n+T*m*t.x+Bt*m*t.y);}
+float ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(3.14159*d*d);}
+float vis(float nv,float nl,float a){float k=a*.5;return .25/((nv*(1.-k)+k)*(nl*(1.-k)+k));}
+vec3 bnc(){return mix(uBnc,vec3(dot(uBnc,vec3(.34))),.5);}
+vec3 env(vec3 r,float ro){vec3 u=sky(vec3(r.x,abs(r.y)+.002,r.z),1.5+ro*6.);return mix(bnc()*.8,u,smoothstep(-.25-ro*.4,.12+ro*.3,r.y));}
+void main(){vec3 V=normalize(uEye-P),n=normalize(Nn),al;float id=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;
+ if(!gl_FrontFacing&&(M.x>7.5||M.x>4.5&&M.x<6.5))n=-n;vec3 ng=n;float ro=.5,f0=.04,sss=0.,coat=0.,alpha=1.,cav=1.,trans=0.;
+ float wl=dot(P-uWp,uWn); // height above the water he sits in
+ if(uBelow>.5&&wl>.01)discard;
+ if(M.x>7.5){al=mix(uO[4],vec3(.05,.17,.24),.35);ro=.25;}
+ else if(M.x>6.5){float x=B.x,z=B.z;al=mix(uO[1],uO[2],ln(z,max(.0035,fwidth(z)*1.1)));al=mix(al,uO[3],smoothstep(.86,.90,M.y));
+  float top=step(0.,dot(n,uNn));vec2 q=vec2(x,z);float wax=texture(uTex,q*2.1).b,w2=texture(uTex,q*7.).b;float wm=top*smoothstep(.80,.35,abs(x+.05))*smoothstep(.27,.19,abs(z));
+  al=mix(al,al*.90+.03,wm*smoothstep(.35,.7,wax));ro=mix(.16,.62,wm*smoothstep(.25,.75,wax*.6+w2*.5));coat=.5;
+  // the grip at the tail
+  float pad=top*smoothstep(-.535,-.54,x)*smoothstep(-.875,-.87,x)*smoothstep(.155+.06*(x+.875),.150+.06*(x+.875),abs(z));if(pad>.01){float gv=.5+.5*cos(x*420.)*cos(z*420.);al=mix(al,vec3(.018,.02,.024)*(.6+.6*gv),pad);ro=mix(ro,.8,pad);coat*=1.-pad;cav=mix(1.,.6+.4*gv,pad);}
+ }
+ else if(M.x>5.5){vec4 c=texture(uHair,B.xy);alpha=c.a;al=vec3(.012,.009,.008);ro=.6;}
+ else if(M.x>4.5){vec4 c=texture(uHair,B.xy);alpha=clamp((c.a-.45)/max(fwidth(c.a),.06)+.5,0.,1.);float g=dot(c.rgb,vec3(.33));al=vec3(.030,.024,.021)*(.35+3.2*g);n=normalize(n+(g-.22)*1.2*normalize(cross(n,vec3(.3,1.,.1))));ro=.42;f0=.046;trans=.35;cav=smoothstep(.02,.22,g)*.6+.4;}
+ else if(M.x>2.5){vec4 c=texture(uHair,B.xy);if(c.a<.5)discard;al=lin(c.rgb)*.42;ro=.22;coat=.25;cav=.55;}
+ else if(M.x>.5){al=lin(texture(uSkin,B.xy).rgb)*vec3(.50,.47,.45);sss=1.;ro=.44;f0=.028;coat=.35*uWet;
+   float pr=texture(uTex,B.xy*9.).a;n=bump(n,B.xy*9.,(texture(uTex,B.xy*9.).xy-.5)*.10);ro+=(pr-.5)*.16;}
+ else{vec3 t=texture(uSuitN,B.xy).xyz;al=lin(texture(uSuit,B.xy).rgb);n=bump(n,B.xy,vec2(t.x*2.-1.,-(t.y*2.-1.))*1.15);ro=t.z;ro+=.06;coat=uWet*.30;f0=.035;}
+ if(alpha<.02)discard;
+ if(dot(n,V)<.03)n=normalize(n+V*(.03-dot(n,V)));
+ // everything near the waterline is darker and glossier
+ float soak=smoothstep(.16,.0,wl)*step(-5.,wl)*step(uWp.y,500.);al*=1.-.25*soak*step(M.x,4.5);coat=max(coat,soak);
+ float ns=dot(n,uSun),nl=clamp(ns,0.,1.),nv=clamp(dot(n,V),.03,1.),sh=sunSh(P,ng,.0035+.004*sss,id),see=skySee(P,ng,id);
+ float up=.5+.5*n.y,ao=mix(.30,1.,see)*cav;if(M.x>6.5)ao=mix(.22,1.,see);
+ vec3 hv=normalize(V+uSun);float nh=max(dot(n,hv),0.),vh=max(dot(V,hv),0.),a=ro*ro;
+ vec3 sun=uLit*sh;
+ // diffuse, with light bleeding under skin
+ vec3 df=vec3(nl);if(sss>0.){vec3 w=vec3(.34,.14,.08);df=clamp((ns+w)/((1.+w)*(1.+w)),0.,1.);sun=uLit*mix(vec3(sh),pow(vec3(sh),vec3(.55,.9,1.)),1.);}
+ vec3 c=al*(sun*df+mix(mix(bnc(),vec3(dot(bnc(),vec3(.34))),sss*.6)*.85,uAmb,smoothstep(.0,.9,up))*ao*(sss>0.?vec3(1.08,.98,.95):vec3(1.)));
+ float F=f0+(1.-f0)*pow(1.-vh,5.);c+=sun*nl*min(ggx(nh,a)*vis(nv,nl,a)*F,6.);
+ vec3 R=reflect(-V,n);float Fe=f0+(max(1.-ro,f0)-f0)*pow(1.-nv,5.);c+=env(R,ro)*Fe*ao;
+ if(coat>0.){vec3 nc=normalize(mix(n,ng,.45));float nhc=max(dot(nc,hv),0.),nvc=clamp(dot(nc,V),.03,1.),nlc=clamp(dot(nc,uSun),0.,1.),ac=.060;float Fc=.03+.97*pow(1.-nvc,5.);c=c*(1.-Fc*coat*.6)+coat*(env(reflect(-V,nc),.22)*Fc*.55*ao+sun*nlc*min(ggx(nhc,ac)*vis(nvc,nlc,ac)*(.03+.97*pow(1.-vh,5.)),5.)*.6);}
+ // low sun through hair and round the edges of ears and fingers
+ float bk=pow(clamp(dot(-V,uSun),0.,1.),3.);c+=uLit*bk*pow(1.-nv,3.)*(trans*vec3(.5,.36,.25)*.30+sss*al*vec3(1.2,.45,.25)*.7+(1.-trans)*(1.-sss)*.035)*mix(.4,1.,sh);
+ if(uBelow>.5){float d=-wl;vec3 w=exp(-vec3(5.5,2.0,1.6)*d);c=c*.55*w;alpha=exp(-d*3.2)*.62*smoothstep(.0,.03,d+.012);o=vec4(ok(c,al*.2)*alpha,alpha);return;}
+ o=vec4(ok(c,al*.2),alpha);}`;

@@ -47,7 +47,8 @@ Then open `http://localhost:8000`. Phones only share tilt over HTTPS, so test th
 - `index.html`, `css/style.css`: the page and its overlays
 - `js/wave.js`: the shape of the wave, and how much water the light passes through
 - `js/shaders.js`: water, sky, surfer, spray and post-processing
-- `js/surfer.js`: the surfer: body, hair, skeleton and materials, packed
+- `js/surfer.js`: the surfer: body, hair and skeleton, packed
+- `assets/`: his wetsuit, skin and hair pictures
 - `js/body.js`: moves the skeleton, solves the limbs, ragdoll, and the board's shape
 - `js/sea.js`: wind swell (FFT) and the foam map
 - `js/game.js`: physics, camera, sound, controls, tilt and the TV link
@@ -58,4 +59,4 @@ Hosted with GitHub Pages from the root of `main`.
 
 ## Credits
 
-The surfer is a stock body and Mixamo-style skeleton from [MPFB](https://github.com/makehumancommunity/mpfb2), the MakeHuman add-on for Blender. MakeHuman's body is released as CC0 (public domain).
+The surfer's body, skeleton, clothing layer, skin, hair and eyes come from MakeHuman, through [MPFB](https://github.com/makehumancommunity/mpfb2), its add-on for Blender. MakeHuman releases these assets as CC0 (public domain). The wetsuit pattern was painted for this game.

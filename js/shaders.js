@@ -85,7 +85,9 @@ void main(){
 
 const FWAVE=HEAD+SKYFN+`
 in vec3 P,N;in vec2 L;in vec4 A;in float R,U;out vec4 o;
-uniform vec3 uEye,uAbs,uSca,uBody;uniform float uH,uT,uHol,uAmp,uWet,uForm;uniform sampler2D uTex,uSea,uFm;uniform vec2 uFo;
+uniform vec3 uEye,uAbs,uSca,uBody;uniform float uH,uT,uHol,uAmp,uWet,uForm;uniform sampler2D uTex,uSea,uFm;uniform vec2 uFo;uniform highp sampler2DShadow uSh,uUp;uniform mat4 uSM,uUM;
+float his(vec3 p){vec3 q=(uSM*vec4(p,1.)).xyz*.5+.5;if(any(greaterThan(abs(q-.5),vec3(.495))))return 1.;float s=0.;for(int i=0;i<10;i++){float a=float(i)*2.39996,l=sqrt((float(i)+.5)/10.)*.014;s+=texture(uSh,vec3(q.xy+vec2(cos(a),sin(a))*l,q.z-.002));}return s*.1;}
+float near_(vec3 p){vec3 q=(uUM*vec4(p,1.)).xyz*.5+.5;if(any(greaterThan(abs(q-.5),vec3(.44))))return 1.;float s=0.;for(int i=0;i<12;i++){float a=float(i)*2.39996,l=sqrt((float(i)+.5)/12.)*.055;s+=texture(uUp,vec3(q.xy+vec2(cos(a),sin(a))*l,q.z-.01));}return s/12.;}
 void main(){
   vec3 V=uEye-P;float D=length(V);V/=D;vec3 n0=N/max(length(N),1e-3);
   float Tk=max(A.x,0.)*uH*uAmp,ao=mix(1.,clamp(A.y,0.,1.),uAmp),fm=A.w,yy=P.y/uH;
@@ -140,6 +142,7 @@ void main(){
   fc*=mix(vec3(.62,.93,1.),vec3(1.),sun*.7+.3*m);
   fc+=body*.6+thru*uSca*.9;c=mix(c,fc,fo*mix(.72,.97,smoothstep(.2,.8,m)));
   c=mix(c,fc*vec3(.45,.75,.85),smoothstep(.25,.75,m)*(1.-fo)*.4); // aerated water under the foam
+  if(D<60.){float a=his(P),b=near_(P);c*=mix(1.,.62,1.-a)*mix(1.,.45,1.-b);}
   // air
   float hz=1.-exp(-pow(D/1100.,1.35));vec3 hd=-V;hd.y=max(hd.y,.012);c=mix(c,sky(hd,3.),hz);
   o=vec4(ok(c,uBody),1.);}`;

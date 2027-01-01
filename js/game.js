@@ -1,6 +1,6 @@
 {
 /* ================= setup ================= */
-const VER='8'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
+const VER='9'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const norm=a=>{const l=hypot(...a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
@@ -14,7 +14,7 @@ let day=DAYS[0],SUN=[0,1,0],SUNC=[1,1,1],TA,TB,prog={},tex,vao,ibo,nIdx,vbo,skyT
 function program(vs,fs){const p=g.createProgram();for(const [t,s] of [[g.VERTEX_SHADER,vs],[g.FRAGMENT_SHADER,fs]]){const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(o)+s.slice(40,160));g.attachShader(p,o)}g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));
   const u={};for(let i=0,n=g.getProgramParameter(p,g.ACTIVE_UNIFORMS);i<n;i++){const a=g.getActiveUniform(p,i),k=a.name.replace('[0]','');u[k]=[g.getUniformLocation(p,a.name),a.type,a.size]}return{p,u}}
 let cur;function use(p,vals){cur=p;g.useProgram(p.p);let unit=0;for(const k in vals){const e=p.u[k];if(!e)continue;const v=vals[k],[l,t]=e;
-  if(t==g.SAMPLER_2D){g.activeTexture(g.TEXTURE0+unit);g.bindTexture(g.TEXTURE_2D,v);g.uniform1i(l,unit++)}else if(t==g.FLOAT)g.uniform1f(l,v);else if(t==g.FLOAT_VEC2)g.uniform2fv(l,v);else if(t==g.FLOAT_VEC3)g.uniform3fv(l,v);else if(t==g.FLOAT_VEC4)g.uniform4fv(l,v);else if(t==g.FLOAT_MAT3)g.uniformMatrix3fv(l,false,v);else if(t==g.FLOAT_MAT4)g.uniformMatrix4fv(l,false,v)}}
+  if(t==g.SAMPLER_2D){g.activeTexture(g.TEXTURE0+unit);g.bindTexture(g.TEXTURE_2D,v);g.uniform1i(l,unit++)}else if(t==g.SAMPLER_2D_SHADOW){g.activeTexture(g.TEXTURE0+unit);g.bindTexture(g.TEXTURE_2D,v);g.uniform1i(l,unit++)}else if(t==g.FLOAT)g.uniform1f(l,v);else if(t==g.FLOAT_VEC2)g.uniform2fv(l,v);else if(t==g.FLOAT_VEC3)g.uniform3fv(l,v);else if(t==g.FLOAT_VEC4)g.uniform4fv(l,v);else if(t==g.FLOAT_MAT3)g.uniformMatrix3fv(l,false,v);else if(t==g.FLOAT_MAT4)g.uniformMatrix4fv(l,false,v)}}
 const quad=()=>{g.bindVertexArray(empty);g.drawArrays(g.TRIANGLES,0,3)};let empty;
 
 // one tileable texture: ripple slopes in RG, foam lace in B, soft noise in A
@@ -182,7 +182,7 @@ function step(dt){
   S.flow=cl((S.flow||0)+(work>.08?work*1.5:work*2.2-.16)*dt*near-(1-near)*.5*dt);
   S.vx+=work*(work>0?(tl?4.6+19*S.flow:3.4+11*S.flow)*sm(18.5,13,S.v/qs()):4.6)*near*max(hx,.2)*dt;
   if(tl){const race=cl(inTube*2.2)*sm(.12,.55,fwd);S.vx+=race*sm(19,14,S.v/qs())*3.4*dt;S.vx-=4.2*sm(8,16,S.still||0)*sm(.3,.08,S.flow||0)*(1-inTube)*dt;S.vx-=(cl(inTube*2)*2.2+(t>2.5?2.6:0)*(1-cl(inTube*2)))*sm(.25,.85,cl(-S.wd))*dt}
-  S.hit_=damp(S.hit_||0,work>.25?1:0,7,dt);if(tl&&work>.3&&S.flow>.25&&random()<dt*46)for(let i=0;i<5;i++)drops.push({p:add(add(f.pos,f.tx,-hx*.8),f.up,-hy*.8),v:add(add(add([0,0,0],f.n,rnd(1.5,4.2)),f.up,rnd(-2.2,2.2)+S.vs*.3),f.tx,rnd(-5,-1)),s:rnd(.03,.16),a:rnd(.25,.55),t:0,l:rnd(.35,.8),q:random()*60});
+  S.hit_=damp(S.hit_||0,work>.25?1:0,7,dt);if(tl&&work>.3&&S.flow>.25&&random()<dt*46)for(let i=0;i<8;i++)drops.push({p:add(add(f.pos,f.tx,-hx*.8),f.up,-hy*.8),v:add(add(add([0,0,0],f.n,rnd(1.5,4.2)),f.up,rnd(-2.2,2.2)+S.vs*.3),f.tx,rnd(-5,-1)),s:rnd(.014,.075),a:rnd(.35,.8),t:0,l:rnd(.35,.8),q:random()*60});
   if(t<1.5)S.vs-=dt*lerp(7,0,t/1.5);                                             // the drop
   // gravity wins over the pull of the lip unless you mean to go over it
   S.vs-=dt*(inTube*max(0,yh-.42)*(tl?80:46)+(hol>.4&&uh<1.5&&S.commit<.6?max(0,15-TS[floor(S.r)])*22:0));S.vx=max(S.vx,-7);S.slide=max(0,abs(sd*11)-grip);
@@ -204,9 +204,9 @@ function step(dt){
   if(tt<8.9&&t>2.2){phase='over';tPhase=0;S.label=lab+get(S.u,S.r).tau;ends(0)}
   else if((S.far=ride.on&&uh>5?(S.far||0)+dt:0)>3.2||amp<.52){phase='over';tPhase=0;S.label=lab+get(S.u,S.r).tau;ends(S.far>3.2?3:1)}
   // wake and rail spray
-  trail(S.u+xc-hx*.75,lab+get(S.u,min(NP-2,S.r+hy*.75/f.ds)).tau,dt);
-  if(tl&&bury>.25&&random()<dt*70){const o=add(add(f.pos,f.tx,hx*.85),f.up,hy*.85);for(let i=0;i<3;i++)drops.push({p:o,v:add(add(add([0,0,0],f.n,rnd(1,4)*bury),f.up,rnd(-3,3)),f.tx,rnd(-3,2)),s:rnd(.06,.3),a:rnd(.25,.6),t:0,l:rnd(.3,.7),q:random()*60})}
-  const pw=cl((abs(lat)-7)/24)*sm(5,12,S.v);if(random()<pw*2.2*dt*120/2)for(let i=0;i<7;i++){const s=lat>0?-1:1,o=f.pos,b=rnd(-.7,.3);drops.push({p:add(add(o,f.tx,hx*b),f.up,hy*b),v:add(add(add([0,0,0],f.n,rnd(1,4.5)*pw+1),f.up,s*hx*rnd(1.5,6)*pw+S.vs*.3),f.tx,-rnd(1,4)),s:rnd(.02,.10)*(i==6?3.2:1),a:i==6?.10:rnd(.2,.5),t:0,l:rnd(.3,.9),q:random()*60})}
+  trail(S.u+xc-hx*1.0,lab+get(S.u,min(NP-2,S.r+hy*1.0/f.ds)).tau,dt);
+  if(tl&&bury>.25&&random()<dt*70){const o=add(add(f.pos,f.tx,hx*.85),f.up,hy*.85);for(let i=0;i<3;i++)drops.push({p:o,v:add(add(add([0,0,0],f.n,rnd(1,4)*bury),f.up,rnd(-3,3)),f.tx,rnd(-3,2)),s:rnd(.02,.12),a:rnd(.3,.7),t:0,l:rnd(.3,.7),q:random()*60})}
+  const pw=cl((abs(lat)-7)/24)*sm(5,12,S.v);if(random()<pw*2.2*dt*120/2)for(let i=0;i<11;i++){const s=lat>0?-1:1,o=f.pos,b=rnd(-.7,.3);drops.push({p:add(add(o,f.tx,hx*b),f.up,hy*b),v:add(add(add([0,0,0],f.n,rnd(1,4.5)*pw+1),f.up,s*hx*rnd(1.5,6)*pw+S.vs*.3),f.tx,-rnd(1,4)),s:rnd(.014,.06)*(i==6?4:1),a:i==6?.10:rnd(.2,.5),t:0,l:rnd(.3,.9),q:random()*60})}
 }
 const wake=Object.assign([],{at:{t:0}}),drops=[];let profT=0;
 function spit(){for(let i=0;i<70;i++)drops.push({p:[-1.2*Hw+rnd(-2,1),Hw*rnd(.2,.65),-Hw*rnd(.1,.9)],v:[rnd(4,13),rnd(-.5,2),rnd(-3,.5)],s:rnd(.4,1.5),a:rnd(.08,.26),t:0,l:rnd(.7,1.7),q:random()*60});boom(.5)}
@@ -254,11 +254,12 @@ function camera(dt){
       cam.g=best;cam.h??=[0,0,0];const kk=ok_<.8||hypot(...best)>hypot(...cam.h)?7:2;cam.h=snap?[...best]:cam.h.map((v,i)=>damp(v,best[i],kk,dt));
       const e2=add(cam.p,[cam.h[2],cam.h[0],cam.h[1]]),c=clear_(a,e2);cam.k=snap?c:c<(cam.k??1)?c:min(c,(cam.k??1)+dt*1.6);let m=max(cam.k,.68),up=0;cam.y??=0;while(up<1.6&&wetAt(...(q=>[q[0],q[1]+up,-q[2]])(mix3(a,e2,m)),.14))up+=.2;if(up>=1.6){up=0;while(m>.34&&(q=>wetAt(q[0],q[1],-q[2],.12))(mix3(a,e2,m)))m-=.05}cam.y=snap||up>cam.y?up:damp(cam.y,up,3,dt);e2[1]+=cam.y/m;while(m>.34&&(q=>wetAt(q[0],q[1],-q[2],.08))(mix3(a,e2,m)))m-=.04;cam.p=mix3(a,e2,m);cam.l=mix3(add(a,f.tx,2.5),cam.l,sm(.25,.9,m))}}
   cam.f=snap?fov:damp(cam.f,fov,2.5,dt);cam.roll=damp(cam.roll,roll,6,dt);if(S.kick>.01&&!calm)cam.f+=3.5*S.kick;
-  if(awesome.eye&&bd.C){const q=awesome.eye;cam.p=add(add(add(bd.C,bd.F,q[0]),[0,1,0],q[1]),bd.R,q[2]);cam.l=add(bd.C,bd.N,.55);cam.f=q[3]||40;cam.roll=0}}
+  if(awesome.eye&&bd.C){const q=awesome.eye;cam.p=add(add(add(bd.C,bd.F,q[0]),[0,1,0],q[1]),bd.R,q[2]);cam.l=add(add(bd.C,bd.N,q[4]??.55),bd.F,q[5]||0);cam.f=q[3]||40;cam.roll=0}}
 // joints in board space: [along, up, toward the wave]
 const POSE={
- stand:{hip:[-.10,.66,-.10],ch:[.04,1.06,.04],nk:[.10,1.22,.07],hd:[.15,1.35,.10],eL:[.46,1.02,.14],hL:[.74,1.05,.22],eR:[-.36,.98,.06],hR:[-.62,1.14,.10],kL:[.28,.46,.17],aL:[.36,.09,-.02],tL:[.41,.07,.18],kR:[-.34,.42,.16],aR:[-.46,.09,-.05],tR:[-.42,.07,.15]},
- low:{hip:[-.20,.40,-.17],ch:[.05,.70,.05],nk:[.17,.84,.08],hd:[.27,.95,.11],eL:[.46,.62,.20],hL:[.74,.66,.24],eR:[-.26,.70,.30],hR:[-.46,.80,.62],kL:[.33,.43,.22],aL:[.38,.09,-.04],tL:[.43,.07,.16],kR:[-.22,.27,.22],aR:[-.48,.09,-.08],tR:[-.42,.07,.12]},
+ // hips over the board, chest up and open to the nose, back knee tucked in toward the front one
+ stand:{hip:[-.13,.60,-.05],ch:[-.03,1.03,.04],nk:[.00,1.20,.06],hd:[.06,1.34,.08],eL:[.27,.98,.20],hL:[.50,1.00,.26],eR:[-.30,.92,.13],hR:[-.44,1.06,.34],kL:[.25,.44,.20],aL:[.36,.09,-.02],tL:[.44,.07,.16],kR:[-.22,.38,.20],aR:[-.46,.09,-.05],tR:[-.43,.07,.15]},
+ low:{hip:[-.19,.36,-.07],ch:[-.02,.74,.06],nk:[.03,.90,.09],hd:[.12,1.03,.11],eL:[.28,.70,.22],hL:[.53,.66,.27],eR:[-.28,.66,.20],hR:[-.38,.78,.44],kL:[.30,.44,.20],aL:[.38,.09,-.04],tL:[.46,.07,.14],kR:[-.13,.28,.22],aR:[-.48,.09,-.08],tR:[-.44,.07,.12]},
  sit:{hip:[-.22,.17,0],ch:[-.24,.62,0],nk:[-.21,.77,0],hd:[-.17,.91,0],eL:[-.08,.40,-.27],hL:[.12,.22,-.19],eR:[-.08,.40,.27],hR:[.12,.22,.19],kL:[.18,.10,-.33],aL:[.10,-.32,-.36],tL:[.22,-.42,-.38],kR:[.18,.10,.33],aR:[.10,-.32,.36],tR:[.22,-.42,.38]},
  prone:{hip:[-.18,.17,0],ch:[.26,.24,0],nk:[.44,.33,0],hd:[.57,.44,0],eL:[.52,.14,-.32],hL:[.60,-.06,-.40],eR:[.52,.14,.32],hR:[.60,-.06,.40],kL:[-.58,.15,-.08],aL:[-.95,.17,-.09],tL:[-1.12,.13,-.09],kR:[-.58,.15,.08],aR:[-.95,.17,.09],tR:[-1.12,.13,.09]}};
 const PW={stand:0,low:0,sit:1,prone:0};let bd={};
@@ -309,7 +310,7 @@ function pose(dt){
   const trailing=(k,p)=>{const o=add(p,C,-1),s=(bd.ar??={})[k]??={p:o,v:[0,0,0]};if(!dt){s.p=o;s.v=[0,0,0]}else for(let i=0;i<3;i++){const e=lerp(260,95,st);s.v[i]+=((o[i]-s.p[i])*e-s.v[i]*lerp(30,13,st))*dt;s.p[i]+=s.v[i]*dt}return add(C,s.p)};
   S.claim=dt?damp(S.claim||0,0,.55,dt):S.claim||0;const clm=sm(.30,.75,S.claim)*st,arm=(h,e,s,k)=>[s0=>{let v=add(h,s,-1).map(x=>x*1.12);const l=hypot(...v);v=mix3(v,norm([v[0],v[1]*.25-.10,v[2]]).map(x=>x*l),st*.85);if(clm>0)v=mix3(v,add(U,shAx,k=='L'?.35:-.35).map(x=>x*.56),clm);return trailing(k,add(s0,v))},s0=>add(add(s0,add(e,s,-1),1.1),U,-.22*st),null];
   const top_=norm(add(add([0,0,0],N2,cos(lb*PI)),F,sin(lb*PI)+.02)),leg=(a,t,k,f,open,kx,kd)=>[mix3(a,f,st),norm(mix3(norm(add(t,a,-1)),norm(add(R2,F,open)),st)),norm(add(mix3(top_,N2,st),F,sin(PI*st)*.6)),a=>mix3(kd?add(add(add(k,F,kd[0]*.4),N2,kd[1]*.4),R2,kd[2]*.4):k,add(add(add(a,R2,.85),F,kx),N2,.25),st)];
-  RIG.stand({hip,up,left:hipAx,chestUp:cu,chestLeft:shAx,look:norm(add(add(F,R2,.25*st+turn*.6),U,-.05-.10*st)),headUp:norm(mix3(norm(add(U,F,.10*st)),N2,pr)),hands:{L:arm(q.hL,q.eL,sL,'L'),R:arm(q.hR,q.eR,sR,'R')},feet:{L:leg(q.aL,q.tL,q.kL,fL,.55,.62,kp.L),R:leg(q.aR,q.tR,q.kR,fR,.12,.30,kp.R)}});
+  RIG.stand({hip,up:norm(add(up,mix3(U,N2,.3),1.1*st)),left:hipAx,chestUp:cu,chestLeft:shAx,look:norm(add(add(F,R2,.25*st+turn*.6),U,-.05+.03*st)),headUp:norm(mix3(norm(add(U,F,.06*st)),N2,pr)),hands:{L:arm(q.hL,q.eL,sL,'L'),R:arm(q.hR,q.eR,sR,'R')},feet:{L:leg(q.aL,q.tL,q.kL,fL,.55,.62,kp.L),R:leg(q.aR,q.tR,q.kR,fR,.12,.30,kp.R)}});
   RIG.board(C,F,N2,R2);const Q=RIG.P;bd.hands=[[Q.wrL,0],[Q.wrR,PI]];bd.box=add(q.hip,U,.12);bd.st=st;bd.hip=Q.hip;{const h=Q.he;bd.hp=dt&&bd.hp?bd.hp.map((v,i)=>damp(v,h[i],7,dt)):[...h];const d=bd.hp.map((v,i)=>v-h[i]),l=hypot(...d)||1,m=min(l,.22)/l;bd.sw=d.map(v=>v*m)}}
 /* ---- wipeout: what the water does to a loose body ---- */
 const TUMBLE=2.5;let prof=null;
@@ -329,6 +330,16 @@ function foamStep(dt){const f=S.flow||0;SEA.foam(use,{uH:Hw,uMix:form<1?form:hol
 let bvao,bcount,cloth={};const hex=h=>[1,3,5].map(i=>Math.pow(parseInt((h||'#888888').slice(i,i+2),16)/255,2.2));
 function meshBody(){const m=RIG.mesh();if(bvao){g.deleteVertexArray(bvao[0]);g.deleteBuffer(bvao[1]);g.deleteBuffer(bvao[2])}const va=g.createVertexArray(),b1=g.createBuffer(),b2=g.createBuffer();bvao=[va,b1,b2];g.bindVertexArray(va);g.bindBuffer(g.ARRAY_BUFFER,b1);g.bufferData(g.ARRAY_BUFFER,m.v,g.STATIC_DRAW);let o=0;[3,3,4,4,2,3].forEach((n,i)=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,g.FLOAT,false,m.S*4,o*4);o+=n});g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,b2);g.bufferData(g.ELEMENT_ARRAY_BUFFER,m.i,g.STATIC_DRAW);bcount=m.i.length;g.bindVertexArray(null);
   cloth={uO:[...BODY.colors[5],...['#efe8d8','#a07a50','#efe8d8','#efe8d8'].flatMap(hex)]}}
+// ---- his pictures, and two small views of him from the sun and from straight above, which is where shadows come from
+const SKN={};let SH=null;const SHN=1024;
+async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const x=g.createTexture();g.bindTexture(g.TEXTURE_2D,x);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,i);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);const e=g.getExtension('EXT_texture_filter_anisotropic');if(e)g.texParameterf(g.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,8);SKN[k]=x;ok()};i.onerror=no;i.src='assets/'+u+'?v=9'});
+  await Promise.all([img('uSuit','suit.jpg'),img('uSuitN','suit-n.jpg'),img('uSkin','skin.jpg'),img('uHair','hair.webp')]);BODY.bin=Uint8Array.from(atob(BODY.b),c=>c.charCodeAt(0)).buffer;BODY.b='';
+  const mk=()=>{const x=g.createTexture(),f=g.createFramebuffer();g.bindTexture(g.TEXTURE_2D,x);g.texStorage2D(g.TEXTURE_2D,1,g.DEPTH_COMPONENT24,SHN,SHN);for(const [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE],[g.TEXTURE_COMPARE_FUNC,g.LEQUAL]])g.texParameteri(g.TEXTURE_2D,k,v);g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,x,0);g.drawBuffers([g.NONE]);g.readBuffer(g.NONE);return{x,f}};SH={s:mk(),u:mk()};g.bindFramebuffer(g.FRAMEBUFFER,null)}
+// a flat view of a box around him, looking along -d
+const ortho=(c,d,w,z)=>{const r=norm(cross(abs(d[1])>.95?[1,0,0]:[0,1,0],d)),u=cross(d,r);return[r[0]/w,u[0]/w,-d[0]/z,0,r[1]/w,u[1]/w,-d[1]/z,0,r[2]/w,u[2]/w,-d[2]/z,0,-dot(r,c)/w,-dot(u,c)/w,dot(d,c)/z,1]};
+function castHim(){const o=SH.o={uSh:SH.s.x,uUp:SH.u.x},c=bd.C?add(bd.hip||bd.C,bd.N,.0):[0,-999,0];o.uSM=ortho(c,SUN,1.45,6);o.uUM=ortho(c,[0,1,0],1.45,3);if(!rm())return o;g.viewport(0,0,SHN,SHN);g.disable(g.BLEND);g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.depthMask(true);g.enable(g.POLYGON_OFFSET_FILL);g.polygonOffset(2,4);g.bindVertexArray(bvao[0]);
+  for(const [f,m] of [[SH.s.f,o.uSM],[SH.u.f,o.uUM]]){g.bindFramebuffer(g.FRAMEBUFFER,f);g.clear(g.DEPTH_BUFFER_BIT);use(prog.shd,{uVP:m,uB:RIG.mats,uSw:bd.sw||[0,0,0],uHair:SKN.uHair});g.drawElements(g.TRIANGLES,bcount,g.UNSIGNED_SHORT,0)}
+  g.disable(g.POLYGON_OFFSET_FILL);return o}
 let pbo,pvao,dbo,dvao,rbo,rvao;const NPART=1500;
 function buffers(){empty=g.createVertexArray();const mk=(d,at)=>{const v=g.createVertexArray(),b=g.createBuffer();g.bindVertexArray(v);g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,d,g.DYNAMIC_DRAW);let o=0;const st=at.reduce((a,b)=>a+b)*4;at.forEach((n,i)=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,g.FLOAT,false,st,o);o+=n*4});return[v,b]};
   [pvao,pbo]=mk(new Float32Array(NPART*8).map(random),[4,4]);[dvao,dbo]=mk(new Float32Array(500*8),[4,4]);[rvao,rbo]=mk(new Float32Array(200*6),[4,2])}
@@ -337,6 +348,7 @@ function draw(dt){
   const com={uSky:skyTex,uTex:tex,uSun:SUN,uSunC:SUNC,uHor:day.hor,uZen:day.zen,uEye:e,uVP:VP,uT:T,uH:Hw,uHol:form<1?0:hol,uMix:form<1?form:hol,uForm:sm(.3,1,form),uAmp:amp,uXc:xc%1024,uLab:lab%1024,uCam:C3,uTan:tan,uAbs:day.abs,uSca:day.sca,uBody:day.body};
   const under=phase=='under'&&tPhase>TUMBLE;SEA.run(T);
   if(!under)foamStep(dt);Object.assign(com,{uSea:SEA.tex,uFm:SEA.foamTex,uFo:SEA.off(xc,lab)});
+  Object.assign(com,castHim());
   g.bindFramebuffer(g.FRAMEBUFFER,RT.ms[0].f);g.viewport(0,0,W,H);g.clearColor(0,0,0,1);g.depthMask(true);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.disable(g.BLEND);
   if(under){g.disable(g.DEPTH_TEST);use(prog.under,{...com,uA:sm(.1,2.4,tPhase-TUMBLE),uAsp:a,uKind:SP().land,uTn:.72});quad();
     const uA=sm(.1,2.4,tPhase-TUMBLE),rl=(1-uA)**2*2.4*sin(T*.9)+.12*sin(T*.4),c=cos(rl),q=sin(rl),Pu=persp(2*Math.atan(.72)*180/PI,a,.2,60),Vu=[c,-q,0,0,q,c,0,0,0,0,1,0,0,0,0,1],wt=day.abs.map((v,i)=>(day.zen[i]*.5+SUNC[i]*.13)*exp(-v*5)*.62);
@@ -346,7 +358,10 @@ function draw(dt){
     // light reaching the surfer: tinted by however much wave stands between him and the sun
     const lp=get(S.u,S.r),tk=lp.th*.8,lit=SUNC.map((c,i)=>c*lerp(exp(-day.abs[i]*tk*1.2)*(i==0?.55:.8),1,exp(-tk*1.5))*.9),amb=[0,1,2].map(i=>(day.zen[i]*.75+day.hor[i]*.45)*(.35+.65*lp.ao)),bnc=[0,1,2].map(i=>day.sca[i]*.32*SUNC[i]*.8+day.body[i]*.8);
     dolphins(com,lit,amb,dt);
-    if(rm()){use(prog.body,{...com,...cloth,uSw:bd.sw||[0,0,0],uB:RIG.mats,uC:bd.C,uF:bd.F,uNn:bd.N,uRr:bd.R,uLit:lit,uAmb:amb,uBnc:bnc});g.bindVertexArray(bvao[0]);g.drawElements(g.TRIANGLES,bcount,g.UNSIGNED_SHORT,0)}
+    if(rm()){const wt=phase=='title'||phase=='wait',bu={...com,...cloth,...SKN,uSw:bd.sw||[0,0,0],uB:RIG.mats,uC:bd.C,uF:bd.F,uNn:bd.N,uRr:bd.R,uLit:lit,uAmb:amb,uBnc:bnc,uWet:phase=='title'?.55:1,uWp:wt&&man?man.pos:[0,-999,0],uWn:wt&&man?man.n:[0,1,0],uBelow:0};g.bindVertexArray(bvao[0]);
+      // what is under the surface shows through it, fading with depth
+      if(wt){g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);g.depthFunc(g.GREATER);g.enable(g.CULL_FACE);g.cullFace(g.BACK);use(prog.body,{...bu,uBelow:1});g.drawElements(g.TRIANGLES,bcount,g.UNSIGNED_SHORT,0);g.disable(g.CULL_FACE);g.depthFunc(g.LEQUAL);g.depthMask(true);g.disable(g.BLEND)}
+      g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);use(prog.body,bu);g.drawElements(g.TRIANGLES,bcount,g.UNSIGNED_SHORT,0);g.disable(g.SAMPLE_ALPHA_TO_COVERAGE)}
     use(prog.sky,com);quad();
     g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);
     const pl=SUNC.map(v=>v*.55);
@@ -612,10 +627,10 @@ async function boot(){
   if(!g){$('load').textContent='This needs a browser with WebGL 2.';return}
   try{HDR=!!(g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float'));g.getExtension('OES_texture_float_linear');
     const pause=()=>new Promise(r=>setTimeout(r,20));buffers();await pause();
-    for(const [k,v,f] of [['bake',VQ,FSKYBAKE],['sky',VQ,FSKY],['wave',VWAVE,FWAVE],['body',VBODY,FBODY],['fade',VQ,FFADE],['lay',VLAY,FLAY],['wk',VWK,FWK],['part',VPART,FPART],['rib',VRIB,FRIB],['under',VQ,FUNDER],['down',VQ,FDOWN],['up',VQ,FUP],['rays',VQ,FRAYS],['post',VQ,FPOST]]){prog[k]=program(v,f);await pause()}
+    for(const [k,v,f] of [['bake',VQ,FSKYBAKE],['sky',VQ,FSKY],['wave',VWAVE,FWAVE],['body',VBODY,FBODY],['shd',VBODY,FSHD],['fade',VQ,FFADE],['lay',VLAY,FLAY],['wk',VWK,FWK],['part',VPART,FPART],['rib',VRIB,FRIB],['under',VQ,FUNDER],['down',VQ,FDOWN],['up',VQ,FUP],['rays',VQ,FRAYS],['post',VQ,FPOST]]){prog[k]=program(v,f);await pause()}
     tex=noiseTex();await pause();TA=table(KA);await pause();TB=table(KB);await pause();TC=table(KC);await pause();buildMesh();
     skyTex=g.createTexture();g.bindTexture(g.TEXTURE_2D,skyTex);g.texStorage2D(g.TEXTURE_2D,8,HDR?g.RGBA16F:g.RGBA8,2048,1024);for(const [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.REPEAT],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);
-    SEA.init(g,HDR,prog,empty);LIFE.init(g,program,use);SEA.run(0);meshBody();light(0);size();let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(size,120)});showSpot();startSet();makeSound();await pause();
+    SEA.init(g,HDR,prog,empty);LIFE.init(g,program,use);SEA.run(0);await loadSurfer();meshBody();light(0);size();let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(size,120)});showSpot();startSet();makeSound();await pause();
     // draw one of everything now so nothing has to be prepared mid-wave
     phase='drop';camera(0);pose(0);for(let i=0;i<6;i++)wake.push({x:S.u+xc-i,l:S.label+i*.1,w:.1});drops.push({p:[0,1,0],v:[0,0,0],s:.1,a:.1,t:0,l:1,q:1});draw(0);phase='under';tPhase=1;draw(0);drops.length=0;for(const k in PW)PW[k]=k=='sit'?1:0;bd={};startSet();await pause();
     phase='title';ready=true;$('load').hidden=true;$('go').hidden=$('tv').hidden=false;requestAnimationFrame(tick)
