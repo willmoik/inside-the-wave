@@ -68,7 +68,7 @@ void main(){vec4 t=texture(uAt,Uv);float n=texture(uTex,Uv*1.3+K.w*.37).a;
 // standing foam
 const VSHELL=VWAVE.replace('layout(location=0)in float aU','in float iL;layout(location=0)in float aU').replace('out float R,U;','out float R,U,H,Lp,Th;').replace('P=p;N=n;',`
   float fl=smoothstep(.22,.85,A.w)*smoothstep(-29.,-16.,aU);Lp=smoothstep(10.5,11.3,aR)*smoothstep(12.7,11.9,aR)*smoothstep(1.3,-.9,aU)*smoothstep(-16.,-6.,aU)*mix(.35,1.,uHol);
-  Th=max(fl*min(.115*uH,.50),Lp*min(.050*uH,.26))*uAmp;H=iL;p+=n*iL*Th+vec3(0.,-.55,0.)*Lp*iL*Th;P=p;N=n;`);
+  Th=max(fl*min(.115*uH,.50),Lp*min(.034*uH,.17))*uAmp;H=iL;p+=n*iL*Th+vec3(0.,-.55,0.)*Lp*iL*Th;P=p;N=n;`);
 const FSHELL=FWAVE.slice(0,FWAVE.indexOf('void main(){')).replace('in float R,U;','in float R,U,H,Lp,Th;')+`
 float heap(vec2 l,out vec4 a,out vec4 b){a=texture(uTex,l/5.2+uT*vec2(.010,.016));b=texture(uTex,l/2.1-uT*vec2(.021,.012)+a.xy*.05);vec4 c=texture(uTex,l/17.+.3);return (c.a-.5)*.75+.5+((1.-a.b*1.25)-.62)*.55+((1.-b.b*1.2)-.62)*.34;}
 void main(){if(Th<.006)discard;vec3 V=uEye-P;float D=length(V);V/=D;vec3 n0=normalize(N);vec4 f1,f2;float h=heap(L,f1,f2);
@@ -78,12 +78,13 @@ void main(){if(Th<.006)discard;vec3 V=uEye-P;float D=length(V);V/=D;vec3 n0=norm
  float hs=clamp((s1-.36)*1.9+(s3-.5)*1.1+(s2-.30)*.7,0.,1.)*smoothstep(0.,.5,Lp);
  // the layers are dithered into one another so they never show as steps
  float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;float Hj=H+ig/12.;
- float k=max(hp,hs),w=max(fwidth(k),.05),a=clamp((k-Hj)/w+.5,0.,1.);if(a<.05)discard;
+ float k=max(hp,hs),w=max(fwidth(k),.05),gz=smoothstep(.10,.42,abs(dot(n0,V))),a=clamp((k-Hj)/w+.5,0.,1.)*mix(1.,gz,smoothstep(.05,.5,Lp));if(a<.05)discard;
  float Tk=max(A.x,0.)*uH*uAmp,ao=mix(1.,clamp(A.y,0.,1.),uAmp),dig=smoothstep(.0,.9,H/max(k,.08))*.35+.65*smoothstep(.04,.80,H);
  vec3 tx=vec3(1.,0.,0.)-n0*n0.x;tx/=max(length(tx),1e-3);vec3 ty=cross(n0,tx),n=normalize(n0+(tx*(f1.x-.5)+ty*(f1.y-.5))*2.1+(tx*(f2.x-.5)+ty*(f2.y-.5))*1.5);
  float sun=exp(-max(Tk-Th*2.,0.)*2.2),nl=dot(n,uSun),fw=clamp(dot(-V,uSun),0.,1.);vec3 amb=uZen*.75+uHor*.46;
  vec3 deep=uBody*(amb*.8+uSunC*.10)+uSca*uSunC*exp(-uAbs*(Tk*1.9+.25))*.14;
  vec3 c=uSunC*(sun*(clamp(nl*.72+.28,0.,1.)*.56+.22*fw*fw*H)+.10*exp(-Tk*.35))*mix(.34,1.,dig)+amb*(.30+.66*ao)*mix(.34,.92,dig)*(.66+.34*n.y);
  c=mix(c*vec3(.50,.82,.92)+deep*.7,c,smoothstep(.10,.75,dig));c=mix(c,deep*1.9+uSunC*uSca*(.10+.35*fw)+amb*.30,Lp*step(hp,hs)*mix(.78,.15,smoothstep(.25,.9,k)));
+ c+=Lp*uSunC*mix(uSca*.55,vec3(.50,.66,.68),smoothstep(.2,.9,k))*(.16+.62*fw*fw)*exp(-Tk*.4)*smoothstep(.35,-.5,nl); // the sun behind it
  if(D<40.)c*=mix(1.,.66,1.-his(P));
  float hz=1.-exp(-pow(D/1100.,1.35));vec3 hd=-V;hd.y=max(hd.y,.012);c=mix(c,sky(hd,3.),hz);o=vec4(ok(c,uBody),a);}`;

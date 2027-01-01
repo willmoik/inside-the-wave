@@ -1,13 +1,13 @@
 {
 /* ================= setup ================= */
-const VER='13'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
+const VER='14'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
 const $=i=>document.getElementById(i),cv=$('c');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const norm=a=>{const l=hypot(...a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
 // times of day: the sun always sits behind the wave, so its light comes through the water
 const DAYS=[
  {n:'Morning',el:25,az:36,I:3.1,sun:[1,.93,.80],zen:[.075,.25,.60],hor:[.50,.72,.90],abs:[.62,.105,.058],sca:[.07,.50,.60],body:[.010,.115,.185],land:[.16,.30,.12],cov:.50,seed:3.1,warm:.0,exp:.80},
- {n:'Late afternoon',el:13,az:33,I:3.0,sun:[1,.74,.42],zen:[.11,.24,.48],hor:[.92,.66,.42],abs:[.50,.115,.085],sca:[.14,.66,.52],body:[.012,.105,.135],land:[.20,.24,.10],cov:.46,seed:8.4,warm:.6,exp:.84},
+ {n:'Late afternoon',el:13,az:33,I:3.0,sun:[1,.74,.42],zen:[.11,.24,.48],hor:[.92,.66,.42],abs:[.50,.115,.085],sca:[.14,.66,.52],body:[.012,.105,.135],land:[.20,.24,.10],cov:.43,seed:8.4,warm:.6,exp:.84},
  {n:'Sunset',el:6,az:29,I:2.7,sun:[1,.50,.24],zen:[.13,.15,.36],hor:[.98,.42,.28],abs:[.26,.105,.115],sca:[.40,.60,.46],body:[.034,.110,.170],land:[.16,.13,.12],cov:.43,seed:14.7,warm:.9,exp:1.0},
  {n:'First light',el:9,az:35,I:2.6,sun:[1,.72,.56],zen:[.15,.25,.46],hor:[.90,.68,.66],abs:[.48,.115,.075],sca:[.12,.58,.60],body:[.014,.100,.150],land:[.14,.20,.15],cov:.48,seed:21.3,warm:.4,exp:.98}];
 let day=DAYS[0],SUN=[0,1,0],SUNC=[1,1,1],TA,TB,MT={},OB={},tex,skyRT,ready=false;
@@ -31,7 +31,7 @@ function buildMesh(){const ix=new Uint32Array((NU-1)*(NP-1)*6);let k=0;for(let a
 function setDay(d){day=d;const e=d.el*PI/180,a=d.az*PI/180;SUN=[cos(e)*cos(a),sin(e),cos(e)*sin(a)];SUNC=d.sun.map(v=>v*d.I);
   const m=hypot(SUN[1],SUN[2]);for(const T of [TA,TB,TC])shade(T,[[-SUN[2]/m,SUN[1]/m]],0);
   for(const M of Object.values(ME)){for(let i=0;i<NU*NP;i++){M.v[i*VS+11]=M.hi.th[i]/m;M.v[i*VS+15]=M.lo.th[i]/m}M.geo.buf.needsUpdate=true}
-  STAGE.pass(MT.bake,{uSun:SUN,uSunC:SUNC,uHor:d.hor,uZen:d.zen,uLand:d.land,uCov:d.cov,uSeed:d.seed,uKind:d.kind||0},skyRT)}
+  STAGE.pass(MT.bake,{uSun:SUN,uSunC:SUNC,uHor:d.hor,uZen:d.zen,uLand:d.land,uCov:d.cov,uSeed:d.seed,uKind:d.kind||0,uTex:tex},skyRT,24)}
 
 /* render targets */
 let RT={},W=0,H=0,scale=1,samples=4;try{scale=min(1,max(.45,(+localStorage.getItem('awe-scale')||1)*1.05))}catch(e){}
@@ -372,7 +372,7 @@ function meshBody(){const m=RIG.mesh(),geo=STAGE.packed(m.v,{aP:3,aN:3,aJ:4,aW:4
   cloth={uO:[...BODY.colors[5],...['#efe8d8','#a07a50','#efe8d8','#efe8d8'].flatMap(hex)]}}
 // ---- his pictures, and two small views of him from the sun and from straight above, which is where shadows come from
 const SKN={};let SH=null;const SHN=1024;
-async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{SKN[k]=STAGE.picture(i);ok()};i.onerror=no;i.src='assets/'+u+'?v=13'});
+async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{SKN[k]=STAGE.picture(i);ok()};i.onerror=no;i.src='assets/'+u+'?v=14'});
   await Promise.all([img('uSuit','suit.jpg'),img('uSuitN','suit-n.jpg'),img('uSkin','skin.jpg'),img('uHair','hair.webp')]);BODY.bin=Uint8Array.from(atob(BODY.b),c=>c.charCodeAt(0)).buffer;BODY.b='';
   SH={s:STAGE.shadowMap(SHN),u:STAGE.shadowMap(SHN),eye:STAGE.view()}}
 // a flat view of a box around him, looking along -d
@@ -400,7 +400,7 @@ function draw(dt){
   else{
     const ob=['wave','sky','mist','foam'];LIFE.hide();STAGE.look(Pm,V);OB.wave.geometry=ME[form<1?'calm':'breaking'].geo;STAGE.set(OB.wave.material,com);OB.foam.geometry=ME[form<1?'calm':'breaking'].foam;STAGE.set(OB.foam.material,com);if(form<.25)ob.pop();STAGE.set(OB.sky.material,com);
     // light reaching the surfer: tinted by however much wave stands between him and the sun
-    const lp=get(S.u,S.r),tk=lp.th*.8,lit=SUNC.map((c,i)=>c*lerp(exp(-day.abs[i]*tk*1.2)*(i==0?.55:.8),1,exp(-tk*1.5))*.9),amb=[0,1,2].map(i=>(day.zen[i]*.75+day.hor[i]*.45)*(.35+.65*lp.ao)),bnc=[0,1,2].map(i=>day.sca[i]*.32*SUNC[i]*.8+day.body[i]*.8);
+    const lp=get(S.u,S.r),tk=lp.th*.8,lit0=SUNC.map((c,i)=>c*lerp(exp(-day.abs[i]*tk*1.2)*(i==0?.55:.8),1,exp(-tk*1.5))*.9),lm=dot(lit0,[.3,.6,.1]),lit=lit0.map((v,i)=>lerp(v,lm*SUNC[i]/dot(SUNC,[.3,.6,.1]),.50)),wht=lit0.map((v,i)=>lerp(v,lm*SUNC[i]/dot(SUNC,[.3,.6,.1]),.80)+SUNC[i]*.05),amb=[0,1,2].map(i=>(day.zen[i]*.75+day.hor[i]*.45)*(.35+.65*lp.ao)),bnc=[0,1,2].map(i=>day.sca[i]*.32*SUNC[i]*.8+day.body[i]*.8);
     dolphins(com,lit,amb,bnc);
     if(rm()){const wt=phase=='title'||phase=='wait',bu={...com,...cloth,...SKN,uSw:bd.sw||[0,0,0],uB:RIG.mats,uC:bd.C,uF:bd.F,uNn:bd.N,uRr:bd.R,uLit:lit,uAmb:amb,uBnc:bnc,uWet:phase=='title'?.55:1,uWp:wt&&man?man.pos:[0,-999,0],uWn:wt&&man?man.n:[0,1,0],uBelow:0};ob.push('him');STAGE.set(OB.him.material,bu);
       if(wt){ob.push('sunk');STAGE.set(OB.sunk.material,{...bu,uBelow:1})}}
@@ -411,7 +411,7 @@ function draw(dt){
     if(drops.length){ob.push('drop');const q=OB.drop.geometry,d=q.buf.array,n=min(NDROP,drops.length),L=drops.length-n;
       // small bits are thrown water, big soft ones are mist
       for(let i=0;i<n;i++){const p=drops[L+i],o=i*12,g=p.t/p.l,mist=p.s>=.10,lone=!mist&&p.q%1<.4;d[o]=p.p[0];d[o+1]=p.p[1];d[o+2]=p.p[2];d[o+3]=mist?p.s*(.55+g):lone?.05+p.s*1.6:(.06+p.s*3.0)*(.6+1.5*g);d[o+4]=p.v[0];d[o+5]=p.v[1];d[o+6]=p.v[2];d[o+7]=p.q;d[o+8]=mist?p.a*1.3:min(1,p.a*1.25)*(1-g*g);d[o+9]=g;d[o+10]=mist?.75:.12;d[o+11]=mist||lone?8+floor(p.q*5%4):floor(p.q*7%8)}
-      q.buf.needsUpdate=true;q.instanceCount=n;STAGE.set(OB.drop.material,{...com,uPx:px,uKind:1,uLit:lit,uCurl:1});}
+      q.buf.needsUpdate=true;q.instanceCount=n;STAGE.set(OB.drop.material,{...com,uPx:px,uKind:1,uLit:wht,uCurl:1});}
     show(ob)}
   STAGE.render(STAGE.scene,STAGE.cam,RT.main);
   // glow: halve the picture five times, then add it back up
@@ -671,7 +671,7 @@ async function boot(){
   try{STAGE.init(cv)}catch(e){$('load').textContent='This needs a browser with WebGL 2.';return}
   try{const pause=()=>new Promise(r=>setTimeout(r,20));
     tex=noiseTex();await pause();TA=table(KA);await pause();TB=table(KB);await pause();TC=table(KC);await pause();buildMesh();
-    skyRT=STAGE.target(2048,1024,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,wrapS:THREE.RepeatWrapping});buildScene();
+    skyRT=STAGE.target(...(STAGE.R.capabilities.maxTextureSize>=4096&&!(matchMedia('(pointer:coarse)').matches&&min(screen.width,screen.height)<600)?[4096,1024]:[2048,1024]),{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,wrapS:THREE.RepeatWrapping});buildScene();
     SEA.init();LIFE.init();DOLPHIN.init();SEA.run(0);await loadSurfer();meshBody();await STAGE.warm();light(0);size();let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(size,120)});showSpot();startSet();makeSound();await pause();
     // draw one of everything now so nothing has to be prepared mid-wave
     phase='drop';camera(0);pose(0);for(let i=0;i<6;i++)wake.push({x:S.u+xc-i,l:S.label+i*.1,w:.1});drops.push({p:[0,1,0],v:[0,0,0],s:.1,a:.1,t:0,l:1,q:1});draw(0);phase='under';tPhase=1;draw(0);drops.length=0;for(const k in PW)PW[k]=k=='sit'?1:0;bd={};startSet();await pause();

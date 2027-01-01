@@ -30,7 +30,9 @@ const target=(w,h,o={})=>new T.WebGLRenderTarget(w,h,{type:HDR?T.HalfFloatType:T
 function shadowMap(n){const d=new T.DepthTexture(n,n,T.UnsignedIntType);d.compareFunction=T.LessEqualCompare;d.minFilter=d.magFilter=T.LinearFilter;return new T.WebGLRenderTarget(n,n,{depthBuffer:true,depthTexture:d,generateMipmaps:false})}
 /* ---- drawing ---- */
 const tri=new T.BufferGeometry();tri.setDrawRange(0,3);const sheet=mesh(tri,null,0,flat);
-function pass(mt,v,to=null){if(v)set(mt,v);sheet.material=mt;R.setRenderTarget(to);R.render(flat,flatCam)}
+function pass(mt,v,to=null,strips=0){if(v)set(mt,v);sheet.material=mt;if(!strips){R.setRenderTarget(to);return R.render(flat,flatCam)}
+  // a heavy picture is drawn a strip at a time, so no single job is long enough to trouble a phone
+  const mip=to.texture.generateMipmaps,w=to.width/strips;to.scissorTest=true;for(let i=0;i<strips;i++){to.texture.generateMipmaps=mip&&i==strips-1;to.scissor.set(Math.floor(i*w),0,Math.ceil(w)+1,to.height);R.setRenderTarget(to);R.render(flat,flatCam);R.getContext().flush()}to.scissorTest=false;to.texture.generateMipmaps=mip}
 function look(P,V,c=cam){c.projectionMatrix.fromArray(P);c.projectionMatrixInverse.copy(c.projectionMatrix).invert();c.matrixWorldInverse.fromArray(V);c.matrixWorld.copy(c.matrixWorldInverse).invert()}
 function render(s,c,to,wipe=true){R.setRenderTarget(to);if(wipe)R.clear(true,true,false);R.render(s,c)}
 const view=()=>{const c=new T.Camera();c.matrixAutoUpdate=c.matrixWorldAutoUpdate=false;return c};
