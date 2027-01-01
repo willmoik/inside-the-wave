@@ -1,6 +1,6 @@
 {
 /* ================= setup ================= */
-const VER='15'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
+const VER='16'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
 const $=i=>document.getElementById(i),cv=$('c');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const norm=a=>{const l=hypot(...a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
@@ -91,6 +91,8 @@ function catchIt(){phase='drop';tPhase=0;S.t=0;ride={on:0,t0:0};S.vx=1.8;{const 
 const wheel=()=>{const u=(inp.h||0)+.6*(inp.a?past(inp.a[0],2.5):0);return Math.sign(u)*min(1.5,abs(u)/.70)};
 // fine near the middle, stronger the further you turn, and calmer the faster you go
 const curve=(w,m)=>Math.sign(w)*(m*abs(w)+(1-m)*w*w);
+// turns get sharper as a session goes on: each good turn or made barrel adds a little, and a new surfer starts over
+let skill=0;const CB=[1.45,2.0],CC=[1.05,1.35],learn=k=>skill=min(1,skill+k);
 const swing_=h=>STEER==1||STEER>2?1.2*curve(wheel(),.45)*lerp(1.12,.86,sm(5,14,(S.v||6)/qs()))*(1+.2*cl(-(S.w||0))):h*(1.25+.35*abs(h)),entry=a=>sm(2,6.5,a[1]*57.3)*sm(-.20,-.36,a[2])*sm(-2,-1.7,a[2])*sm(.7,.45,abs(a[0]));
 const tl_=()=>!!inp.a;
 function step(dt){
@@ -119,7 +121,10 @@ function step(dt){
   const tl=!!inp.a;S.w=damp(S.w,inp.y,tl?18:8,dt);S.wd=damp(S.wd||0,inp.y,3,dt);S.n0=damp(S.n0||0,inp.y,1.1,dt);
   const nose=cl((inp.y-S.n0)*(tl?2.1:1.3),-1,1); // the rock itself, with any steady lean taken out
   S.lean=damp(S.lean,inp.x,tl?26:11,dt);const fwd=cl(S.w),back=cl(-S.w),mag=abs(S.lean);S.idle=mag+fwd+back>.12?0:(S.idle||0)+dt;const flat=tl?sm(1.1,2.8,S.idle):sm(3,6,S.idle); // stand there flat-footed and the board bogs
-  const turn=(1.75+1.75*back-.95*fwd)*sm(1.5,8,S.v+3)*lerp(1,.8,inTube);if(!tl||!STEER)S.aim+=S.lean*turn*dt;
+  // how fast a board comes round, from boards measured under four surfers: cutbacks at 2.25 rad/s for an intermediate up to 3.25 for a tour pro, bottom turns near 1.8 for all
+  // only a turn off the top that you hold on to gets this fast. turning up any quicker just sends you over the lip. taps and corrections stay as gentle as they were.
+  // the big one off the top needs open face ahead of the curl, which is when surfers use it: close to the curl it would only turn you into the foam
+  S.hold=mag>.7&&S.lean*(S.holdS||0)>=0?(S.hold||0)+dt:max(0,(S.hold||0)-dt*5);S.holdS=Math.sign(S.lean);const full_=S.full_=sm(.14,.42,S.hold)*(S.lean<0?sm(.24,.40,yh)*sm(1.5,2.5,uh):0),quick=lerp(1,S.lean<0&&yh>.26?lerp(CB[0],CB[1],skill)*lerp(.12,1,sm(-2.05,-1.15,S.aim)):1,full_),turn=quick*(1.75+1.75*back-.95*fwd)*sm(1.5,8,S.v+3)*lerp(1,.8,inTube);if(!tl||!STEER)S.aim+=S.lean*turn*dt;
   // you drop pointing at the beach and keep going that way until you swing the board round along the wave
   if(!S.set&&(tl?t>.3&&(inp.h||0)>max(-.26,S.h0*.55):t>.9)){S.set=1;S.setT=t}
   if(S.set&&S.psi<0){const o=S.psi;S.psi=min(0,damp(S.psi,.06,2,dt));S.aim+=S.psi-o}
@@ -152,10 +157,10 @@ function step(dt){
   const pd=tl?inp.a[1]:S.w*.13,rl=tl?inp.a[0]:S.lean*.34,ct=cos(S.th),st_=sin(S.th),dep=(a,b)=>{const u=S.u+ct*a-st_*b,rr=cl(S.r-(st_*a+ct*b)/f.ds,2,NP-3),w=get(u,rr),d=[u-f.pos[0],w.y-f.pos[1],-w.q-f.pos[2]];return cl(dot(d,f.n),-.3,.3)};
   const dn=dep(.85,0)*.6+.85*sin(pd)-.125,dt_=dep(-.75,0)*.6-.70*sin(pd)+.05,dl=-.23*sin(rl)+.02+dep(0,-.23)*.5,dr=.23*sin(rl)+.02+dep(0,.23)*.5;
   S.pt=[dn,dt_,dl,dr];const bury=cl(dn/.10),loose=cl(-dt_/.16),set=cl(max(dl,dr)/.10); // nose buried, tail out of the water, rail set
-  let rx=S.vx,ry=S.vs-up,s=hypot(rx,ry)+.01;const wantTh=atan2(sin(aim)*s-up,cos(aim)*s),agree=tl&&STEER>2?0:tl?cl(S.lean*Math.sign(S.om)*sm(.2,.8,abs(S.om)),-1,1):0,rate=(1.6+min(s,16)*.17)*(1+.5*back-.25*fwd)*(1+.35*agree);
+  let rx=S.vx,ry=S.vs-up,s=hypot(rx,ry)+.01;const wantTh=atan2(sin(aim)*s-up,cos(aim)*s),agree=tl&&STEER>2?0:tl?cl(S.lean*Math.sign(S.om)*sm(.2,.8,abs(S.om)),-1,1):0,rate=(1.6+min(s,16)*.17)*(1+.5*back-.25*fwd)*(1+.35*agree)*lerp(1,S.dth<0&&yh>.26?lerp(tl?1:CC[0],tl?1.25:CC[1],skill):1,full_);
   let d=wantTh-S.th;while(d>PI)d-=2*PI;while(d<-PI)d+=2*PI;S.dth=d;S.om+=(tl?cl(d*9,-rate*1.3,rate*1.3)-S.om:cl(d*6,-rate,rate)-S.om)*min(1,dt*(tl?18:9));S.th+=S.om*dt;
-  const hx=cos(S.th),hy=sin(S.th),al=rx*hx+ry*hy,sd=-rx*hy+ry*hx,grip=46*(1-.45*back*mag)*(tl?(.74+.42*set)*(1-.42*loose):1),lat=cl(-sd*11,-grip,grip);
-  const kb=cl(-S.wd)*(1-.75*(S.flow||0)),k=.0215/qs()**2*(1+3.1*kb*kb+.5*kb)*(1-.50*cl(S.wd))*(1+1.5*sm(.12,.02,yh)*(t>3?1:0)+.9*flat+(tl?1.1*sm(5,12,S.still||0)*(1-inTube):0)+2.6*max(0,-agree))*lerp(1,.8,inTube),D=k*al*abs(al)+abs(lat)*(tl&&STEER>2?.011:.024);
+  const hx=cos(S.th),hy=sin(S.th),al=rx*hx+ry*hy,sd=-rx*hy+ry*hx,grip=46*(1-.45*back*mag)*(tl?(.74+.42*set)*(1-.42*loose):1),lat=cl(-sd*(!tl&&S.lean<0&&S.om<0?11+13*full_:11),-grip,grip);
+  const kb=cl(-S.wd)*(1-.75*(S.flow||0)),k=.0215/qs()**2*(1+3.1*kb*kb+.5*kb)*(1-.50*cl(S.wd))*(1+1.5*sm(.12,.02,yh)*(t>3?1:0)+.9*flat+(tl?1.1*sm(5,12,S.still||0)*(1-inTube):0)+2.6*max(0,-agree))*lerp(1,.8,inTube),D=k*al*abs(al)+abs(lat)*(tl&&STEER>2?.011:S.lean<0&&S.om<0&&yh>.2?lerp(.024,.010,full_):.024);
   // a buried nose digs like a brake. A rail set on the side the board is sliding toward catches
   const slip=cl(abs(sd)/1.4)*cl((sd>0?dr:dl)/.07),drag=tl?(bury*bury*5.5*(1-cl(inTube*3))*(S.out>.6?0:1)+slip*(STEER>2?1:2.6)):0;S.trip=tl?max(0,(S.trip||0)+dt*(slip>(STEER>2?.98:.9)&&S.v>7&&t>2&&inTube<.2&&abs(rl)>.2?1:-2)):0;
   S.vx+=(-(D+drag)*hx-lat*hy)*dt;S.vs+=(-D*hy+lat*hx-G*f.sl)*dt;
@@ -168,7 +173,7 @@ function step(dt){
   if(tl&&t>1.6){const sg=nose>.42?1:nose<-.42?-1:0,q=S.ps,tellp=(k,why)=>{S.combo=k>0?S.combo+1:0;S.pump={k,n:S.combo,id:(S.pump?.id||0)+1,at:T,why};stAt=0;if(k>0){pip(S.combo);S.kick=1;S.pumps=(S.pumps||0)+1;for(let i=0;i<16;i++)drops.push({p:add(add(f.pos,f.tx,-hx*.8),f.up,-hy*.8),v:add(add(add([0,0,0],f.n,rnd(1.5,5)),f.up,rnd(-3,3)+S.vs*.3),f.tx,rnd(-6,-1)),s:rnd(.05,.22),a:rnd(.3,.6),t:0,l:rnd(.4,.9),q:random()*60})}};
     if(q&&sg!=q.s){if(!q.paid&&q.n>.4&&q.d>.05&&T-(S.beat_||-9)<3)tellp(-1,q.d<.17?'Slower':q.s>0?'Wait for the drop':'Wait for the climb');S.ps=null}
     if(sg){const z=S.ps||(S.ps={s:sg,w:0,d:0,n:0});z.w+=work*dt;z.d+=dt;z.n=max(z.n,near);if(!z.paid&&z.w>.030&&z.n>.4&&z.d>.05){z.paid=1;if(T-(S.beat_||-9)<2.4)tellp(1,'');S.beat_=T}}}
-  {const h=atan2(S.vs,max(S.vx,.5));const sr=tl?(inp.h||0)*1.4+S.lean*.6:S.lean;if(h>.2&&yh>.36&&t>2&&sr>.3)S.up_=T;if(S.up_&&h<-.12&&sr<-.3&&inTube<.3){if(T-S.up_<1.8&&yh>.30&&S.v>5.5&&S.swg>.22){S.turns++;S.vx+=1.5*qs()*(SP().hol?1:.5);S.turnAt=T;S.kick=max(S.kick||0,.6);slash();for(let i=0;i<34;i++)drops.push({p:add(f.pos,f.tx,rnd(-.8,.2)),v:add(add(add([0,0,0],f.n,rnd(1,4)),f.up,rnd(2,7)),f.tx,rnd(-2,4)),s:rnd(.05,.32),a:rnd(.25,.55),t:0,l:rnd(.5,1.1),q:random()*60})}S.up_=0}}S.top=max(S.top||0,S.v);S.load=damp(S.load||0,cl((abs(lat)-7)/24)*sm(5,12,S.v),14,dt);
+  {const h=atan2(S.vs,max(S.vx,.5));const sr=tl?(inp.h||0)*1.4+S.lean*.6:S.lean;if(h>.2&&yh>.36&&t>2&&sr>.3)S.up_=T;if(S.up_&&h<-.12&&sr<-.3&&inTube<.3){if(T-S.up_<1.8&&yh>.30&&S.v>5.5&&S.swg>.22){S.turns++;learn(.06);S.vx+=1.5*qs()*(SP().hol?1:.5);S.turnAt=T;S.kick=max(S.kick||0,.6);slash();for(let i=0;i<34;i++)drops.push({p:add(f.pos,f.tx,rnd(-.8,.2)),v:add(add(add([0,0,0],f.n,rnd(1,4)),f.up,rnd(2,7)),f.tx,rnd(-2,4)),s:rnd(.05,.32),a:rnd(.25,.55),t:0,l:rnd(.5,1.1),q:random()*60})}S.up_=0}}S.top=max(S.top||0,S.v);S.load=damp(S.load||0,cl((abs(lat)-7)/24)*sm(5,12,S.v),14,dt);
   S.flow=cl((S.flow||0)+(work>.08?work*1.5:work*2.2-.16)*dt*near-(1-near)*.5*dt);
   S.vx+=work*(work>0?(tl?4.6+19*S.flow:3.4+11*S.flow)*sm(18.5,13,S.v/qs()):4.6)*near*max(hx,.2)*dt;
   if(tl){const race=cl(inTube*2.2)*sm(.12,.55,fwd);S.vx+=race*sm(19,14,S.v/qs())*3.4*dt;S.vx-=4.2*sm(8,16,S.still||0)*sm(.3,.08,S.flow||0)*(1-inTube)*dt;S.vx-=(cl(inTube*2)*2.2+(t>2.5?2.6:0)*(1-cl(inTube*2)))*sm(.25,.85,cl(-S.wd))*dt}
@@ -178,7 +183,7 @@ function step(dt){
   S.vs-=dt*(inTube*max(0,yh-.42)*(tl?80:46)+(hol>.4&&uh<1.5&&S.commit<.6?max(0,15-TS[floor(S.r)])*22:0));S.vx=max(S.vx,-7);S.slide=max(0,abs(sd*11)-grip);
   S.u+=(S.vx-vp)*dt;S.r=cl(S.r-S.vs*dt/f.ds,2,NP-3);if((t<4||S.commit<.6)&&S.r<CREST+4&&uh>(SP().hol?-1.2:.5)){S.r=CREST+4;S.vs=min(S.vs,0);S.aim=min(S.aim,-.15)}S.v=hypot(S.vx,S.vs);S.g=abs(lat);
   S.crouch=damp(S.crouch,max(inTube*.95,.22+.45*fwd+.12*back+.5*sm(6,30,abs(lat))),6,dt);
-  S.tube=damp(S.tube,uh<-.55&&uh>-6&&hol>.4&&inTube>.25?1:0,5,dt);if(S.tube>.5){S.tubeT+=dt;S.best=max(S.best,S.tubeT);S.was=1}else if(S.was&&uh>-.45){S.was=0;wetLens=1;if(S.tubeT>.8){spit();if(S.tubeT>1.5){S.claim=1.25;S.hush=5;S.out=3}S.made=max(S.made,S.tubeT);S.vx+=1.2}S.tubeT=0}
+  S.tube=damp(S.tube,uh<-.55&&uh>-6&&hol>.4&&inTube>.25?1:0,5,dt);if(S.tube>.5){S.tubeT+=dt;S.best=max(S.best,S.tubeT);S.was=1}else if(S.was&&uh>-.45){S.was=0;wetLens=1;if(S.tubeT>.8){spit();if(S.tubeT>1.5){S.claim=1.25;S.hush=5;S.out=3}S.made=max(S.made,S.tubeT);S.vx+=1.2;learn(.10)}S.tubeT=0}
   // the parts of the sim that hurt
   const tt=TS[floor(S.r)];
   if(tl){const d=inp.a[1]*57.3;S.cue=0;
@@ -276,14 +281,16 @@ const MO=(()=>{const C={};for(const k in MOCAP){const [n,a]=MOCAP[k];C[k]={n,a:F
    That line (B) sets how far the board goes over on its rail and where the hips hang. Body shapes come from slow-motion footage:
    line: folded over the front knee, back heel up, back arm trailing. carve: hips inside the turn, front arm at the target, back hand to the water.
    cut: sat right back off the heels with the front leg long and the back arm high, then the arms open and the body unwinds. */
-const WT={v:null,a:[0,0,0],B:[0,1,0],g:0,line:0,carve:0,cut:0,open:0,hi:0,
+const WT={v:null,a:[0,0,0],B:[0,1,0],g:0,line:0,carve:0,cut:0,open:0,hi:0,rise:0,fall:0,
  step(f,dt){const on=phase=='drop'&&S.t>.5,vw=add(f.tx.map(x=>x*(S.vx-vp)),f.up,S.vs);if(dt>.002){if(WT.v&&on){const a=vw.map((x,i)=>(x-WT.v[i])/dt),l=hypot(...a),k=l>34?34/l:1;WT.a=WT.a.map((x,i)=>damp(x,a[i]*k,10,dt))}else WT.a=WT.a.map(x=>damp(x,0,6,dt));WT.v=vw}
   const e=[WT.a[0]*.9,max(4.5,WT.a[1]*.6+9.8),WT.a[2]*.9],h=hypot(e[0],e[2]),m=e[1]*2.3,k=h>m?m/h:1;const B=norm([e[0]*k,e[1],e[2]*k]);WT.B=dt?norm(WT.B.map((x,i)=>damp(x,B[i],13,dt))):B;WT.g=hypot(...e)/9.8;
   const Z=MO.Z,d=dt||1,ld=sm(2.5,15,hypot(WT.a[0],WT.a[2])),dn=S.om<-.35;
-  WT.cut=damp(WT.cut,on&&dn&&S.tube<.5?max((.35+.65*sm(1.5,9,hypot(...WT.a)))*sm(-.35,-1.35,S.om),Z.cut*.35):0,dn?11:4.5,d);WT.carve=damp(WT.carve,on&&S.om>.3&&S.tube<.5?ld*sm(.3,1.3,S.om):0,7,d);
+  WT.cut=damp(WT.cut,on&&dn&&S.tube<.5?max((.35+.65*sm(1.5,9,hypot(...WT.a)))*sm(-.35,-1.35,S.om),Z.cut*.35):0,dn?11:4.5,d);WT.carve=damp(WT.carve,on&&S.om>.3&&S.tube<.5?(.45+.55*sm(1.5,9,hypot(...WT.a)))*sm(.3,1.0,S.om)*sm(.80,.55,f.p.y/Hw):0,8,d);
   // once the worst of the load is past the arms come open and round
   WT.hi=max(WT.cut,WT.hi-d*.5);WT.open=damp(WT.open,WT.hi>.35&&(WT.cut<WT.hi*.86||S.om>-1.1)?1:0,WT.hi>.35?7:3,d);
-  WT.line=damp(WT.line,on?max(S.tube,cl(S.w)*.9,sm(7,12,S.v)*.72)*(1-max(WT.cut,WT.carve)*.8):0,5,d)}};
+  // climbing out of a bottom turn the legs drive straight and the weight goes to the back foot. dropping in, it sits over the front one
+  WT.rise=damp(WT.rise,on&&S.tube<.4?sm(1.0,3.6,S.vs)*sm(1.5,.65,abs(S.om))*sm(.10,.24,f.p.y/Hw)*(1-WT.cut):0,10,d);WT.fall=damp(WT.fall,on&&S.tube<.4?sm(-1.0,-3.5,S.vs)*(1-max(WT.cut,WT.carve)):0,6,d);
+  WT.line=damp(WT.line,on?max(S.tube,cl(S.w)*.9,sm(7,12,S.v)*.72)*(1-max(WT.cut,WT.carve)*.8)*(1-.85*WT.rise):0,5,d)}};
 const PW={stand:0,low:0,sit:1,prone:0};let bd={};
 function pose(dt){
   if(phase=='under'&&RIG.rag){bd.hip=RIG.limp();bd.box=bd.hip;return}
@@ -360,7 +367,7 @@ function pose(dt){
    shA=(()=>{let a=shAx;if(mc)a=mix3(a,W3(MO.v(mc,4)),wm*max(.72,.95*Zm.cut));if(mp)a=mix3(a,add(R2.map(x=>-x),U,MO.v(mp,4)[1]*.8),wPad*.8);return norm(a)})(),hpA=mc?norm(mix3(hipAx,W3(MO.v(mc,3)),wm*(.45+.20*Zm.cut))):hipAx;
   const rock=x=>.075*(x/.95)**2*(x>0?1.5:.55),foot=(x,z)=>add(add(add(C,F,x),N2,.105+rock(x)),R2,z),fL=foot(.32,-.085),fR=foot(-.42,-.075);if(st>.01){ // hips stay over the board however hard he leans: that is what keeps the legs under him
     const d=add(hip,C,-1),x=dot(d,F),y=dot(d,N2),z=dot(d,R2),lo=lerp(.60,.44,cl(S.crouch)),h=add(add(add(C,F,cl(x,-.17,.06)),N2,cl(y,lo,.86)),R2,cl(z,-.20,.03));hip=mix3(hip,h,st);
-    if(wRide>.01&&phase=='drop'){const c=WT.cut,v=WT.carve,l=WT.line*(1-.6*max(c,v)),t=S.tube,up_=norm(add(mix3(mix3(WT.B,U,.35+.5*t),N2,.30+.25*c),R2,-.30*c*(1-.5*WT.open))),hh=lerp(lerp(lerp(.64,.50,l),.48,v),lerp(.36,.46,WT.open),c)-.05*t+.10*(mc?mc[1]-1:0),along=-.10+.03*l-.09*v-.15*c*(1-.5*WT.open);
+    if(wRide>.01&&phase=='drop'){const c=WT.cut,v=WT.carve,l=WT.line*(1-.6*max(c,v)),t=S.tube,up_=norm(add(mix3(mix3(WT.B,U,.35+.5*t),N2,.30+.25*c),R2,-.30*c*(1-.5*WT.open))),hh=lerp(lerp(lerp(lerp(lerp(.64,.50,l),.46,WT.fall*.8),.64,0),.37,v*(1-.95*WT.rise)),lerp(.36,.46,WT.open),c)+.27*WT.rise-.05*t+.10*(mc?mc[1]-1:0),along=-.10+.03*l+.09*WT.fall-.05*v-.08*WT.rise-.15*c*(1-.5*WT.open);
       let p=add(add(C,F,along),N2,.10);p=add(p,up_,hh);p=add(p,R2,-.035-.13*c*(1-.5*WT.open)+.05*v);hip=mix3(hip,p,wRide*.88)}}
   const heel=wRide*(phase=='drop'?cl(WT.line*.9+WT.carve*.35-WT.cut):0);
   const up=norm(add(q.ch,hip,-1)),cu=norm(add(add(up,norm(add(q.nk,q.ch,-1)),.8),U,.3*st));
@@ -372,11 +379,11 @@ function pose(dt){
   // the trunk: folded along the board on a fast line, over the toes in a bottom turn, and held upright while the legs lie over in a cutback
   const shape=phase=='drop'?wRide:0,sl=shape*WT.line*(1-max(WT.cut,WT.carve)),sv=shape*WT.carve,sc_=shape*WT.cut;
   if(shape>.01){const Y=[0,1,0],a=(x,y,z,k=U)=>norm(add(add(k.map(q=>q*y),F,x),R2,z));cu_=norm(mix3(cu_,a(.80,.66,.16),sl*.78));pu_=norm(mix3(pu_,a(.50,.86,.05),sl*.7));
-    cu_=norm(mix3(cu_,a(.42,.80,.42),sv*.7));pu_=norm(mix3(pu_,a(.22,.90,.34),sv*.6));
+    cu_=norm(mix3(cu_,a(.60,.62,.50),sv*.75));const ri=shape*WT.rise;cu_=norm(mix3(cu_,a(.16,.97,.16),ri*.6));pu_=norm(mix3(pu_,a(.06,.99,.08),ri*.5));pu_=norm(mix3(pu_,a(.22,.90,.34),sv*.6));
     const ct=norm(add(add(Y.map(q=>q*.95),U,.35),F,lerp(.05,.30,WT.open)));cu_=norm(mix3(cu_,ct,sc_*.72));pu_=norm(mix3(pu_,norm(add(ct,U,.35)),sc_*.6))}
   // arms as the footage has them, over the top of the captured swing
   const reach=(h,k)=>[s0=>{let v=h[0](s0);if(shape<.01)return v;const Y=[0,1,0],L_=k=='L',to=(x,y,z,l,w)=>{if(w>.01)v=mix3(v,add(s0,norm(add(add(add([0,0,0],F,x),Y,y),R2,z)),RIG.AL*l),w)};
-      if(L_){to(.72,-.62,.22,.80,sl*.75);to(.95,-.05,.22,.94,sv*.75);to(.55,-.90,.05,.90,sc_*(1-WT.open)*.85);to(.60,.28,-.62,.95,shape*max(WT.cut,WT.open*.5)*WT.open*.75)}
+      if(L_){to(.72,-.62,.22,.80,sl*.75);to(.95,-.05,.22,.94,sv*.75);to(.78,.60,.16,.95,shape*WT.rise*.75);to(.55,-.90,.05,.90,sc_*(1-WT.open)*.85);to(.60,.28,-.62,.95,shape*max(WT.cut,WT.open*.5)*WT.open*.75)}
       else{to(-.90,-.02,-.10,.95,sl*.75*(1-S.tube));to(-.20,.95,.18,.96,sc_*(1-WT.open)*.85);to(-.55,.45,.50,.92,shape*max(WT.cut,WT.open*.5)*WT.open*.7)}
       const q=hold_[k];return q?touch(k,s0,v):v},s0=>{const p=h[1](s0);if(shape<.01||k!='L')return p;const w=sc_*(1-WT.open)*.9+sl*.5*(1-sc_);return mix3(p,add(add(add(s0,F,.15),R2,-.75),[0,1,0],-.25),w)},h[2]];
   RIG.stand({neck:phase=='drop'||phase=='over'?st:0,dt:dt||0,hip,up:pu_,left:hpA,chestUp:cu_,chestLeft:shA,look:(()=>{let a=norm(add(add(F,R2,.25*st+turn*.6),U,-.05+.03*st+.10*Zm.tb*st));const w=Zm.cut*sm(.12,.5,Zm.cp)*st*.72;if(w>.01){const b=norm(add(add([0,0,0],F,-.55),R2,-.85));a=norm(add(mix3(a,b,w),R2,-.25*w))}return a})(),headUp:norm(mix3(norm(add(U,F,.06*st)),N2,pr)),hands:{L:reach([armM('L',6,aL[0]),poleM('L',6,aL[1]),null],'L'),R:reach([armM('R',8,aR[0]),poleM('R',8,aR[1]),null],'R')},feet:{L:leg(q.aL,q.tL,q.kL,fL,.55,.62,kp.L),R:(g=>{if(heel<.01)return g;const e=heel;return[add(add(g[0],N2,.085*e),R2,.035*e),norm(add(g[1],N2,-.75*e)),norm(add(g[2],R2,.75*e)),a=>add(add(g[3](a),F,.45*e),N2,-.30*e)]})(leg(q.aR,q.tR,q.kR,fR,.12,.30,kp.R))}});
@@ -404,7 +411,7 @@ function meshBody(){const m=RIG.mesh(),geo=STAGE.packed(m.v,{aP:3,aN:3,aJ:4,aW:4
   cloth={uO:[...BODY.colors[5],...['#efe8d8','#a07a50','#efe8d8','#efe8d8'].flatMap(hex)]}}
 // ---- his pictures, and two small views of him from the sun and from straight above, which is where shadows come from
 const SKN={};let SH=null;const SHN=1024;
-async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{SKN[k]=STAGE.picture(i);ok()};i.onerror=no;i.src='assets/'+u+'?v=15'});
+async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{SKN[k]=STAGE.picture(i);ok()};i.onerror=no;i.src='assets/'+u+'?v=16'});
   await Promise.all([img('uSuit','suit.jpg'),img('uSuitN','suit-n.jpg'),img('uSkin','skin.jpg'),img('uHair','hair.webp')]);BODY.bin=Uint8Array.from(atob(BODY.b),c=>c.charCodeAt(0)).buffer;BODY.b='';
   SH={s:STAGE.shadowMap(SHN),u:STAGE.shadowMap(SHN),eye:STAGE.view()}}
 // a flat view of a box around him, looking along -d
@@ -523,7 +530,7 @@ function again(){if(paused)pause();if(phase=='title')return;$('end').hidden=true
 // the line-up: whoever is next sits facing you, with the shore behind. Choosing happens here, on the water
 let lined=0,dare='';function lineup(d=''){if(paused)pause();audio();lined=1;dare=d;toastE=0;say('',1);$('pm').classList.remove('on');for(const i of ['end','bar','sheet','title'])$(i).hidden=true;trans=0;fade=0;goSpot();startSet();light(0);phase='title';cam.cut=1;$('lu').hidden=false;$('pair').hidden=true;showLine()}
 const menu=()=>lineup();
-function pass(){const b=BEST[SP().n];tries=0;lineup(b?`Beat ${b[0]}`:'Your turn')}
+function pass(){skill=0;const b=BEST[SP().n];tries=0;lineup(b?`Beat ${b[0]}`:'Your turn')}
 function go_(){if(phase!='title'||trans)return;audio();trans=.001;fresh_=0}
 function showLine(){$('luspot').textContent=SP().n;$('ludare').textContent=dare;$('ludare').hidden=!dare;$('luhow').textContent=role=='screen'?'Hold the phone to paddle out':'';marks()}
 const marks=()=>{const q=role=='board'?bSpot:spot;document.querySelectorAll('[data-spot]').forEach(b=>b.classList.toggle('on',+b.dataset.spot==q))};
@@ -710,6 +717,6 @@ async function boot(){
     phase='title';ready=true;$('load').hidden=true;$('go').hidden=$('tv').hidden=false;requestAnimationFrame(tick)
   }catch(e){console.error(e);$('load').textContent='Your graphics chip could not start the water. Try another browser.'}}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;$('load').hidden=false;$('load').textContent='The graphics were interrupted. Reload to paddle back out.';$('title').hidden=false;$('title').classList.remove('gone');$('go').hidden=true});
-const awesome=window.awe={WT,eye:0,TL,onTilt,flatten,tiltNow,get role(){return role},get inpNow(){return[inp.x,inp.y,inp.down]},get bd(){return bd},RIG,SEA,wet:p=>wetAt(p[0],p[1],-p[2],.01),camok(){const p=cam.p,f=frame(S.u,S.r),a=add(f.pos,f.n,1);secs.clear();return{wet:wetAt(p[0],p[1],-p[2],.02),hid:clear_(a,p)<.99,d:hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])}},poseOf,steer,probe(){const q=new Uint16Array(W*H*4);STAGE.R.readRenderTargetPixels(RT.main,0,0,W,H,q);const f=Float32Array.from(q,THREE.DataUtils.fromHalfFloat);let bad=0,dark=0,x0=W,x1=0,y0=H,y1=0;for(let i=0;i<f.length;i+=4){const s=f[i]+f[i+1]+f[i+2],b=!isFinite(s)||s<-.01||s>3e4,k=s<.012;if(b)bad++;if(k)dark++;if(b||k){const x=(i/4)%W,y=(i/4/W)|0;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}}return{bad,dark,box:bad+dark?[x0,y0,x1,y1]:0,W,H}},drops,next,wipe,wake,big:v=>big=v,set ahead(v){AHEAD=v},set mode(v){STEER=v},get mode(){return STEER},SPOTS,setSpot,again,menu,pass,lineup,start:go_,get lined(){return lined},get done(){return S.done},dolph:v=>{awesomeDolph=v;wv.dolph=v},get spot(){return spot},steerIn,get wv(){return wv},get ride(){return ride},freeze:0,lock:0,S,inp,cam,step,advance,begin,setDay,DAYS,get,startSet,catchIt,get st(){return{phase,tPhase,hol,vp,Hw,amp,lab,xc,T,fade}},set:(o)=>{if('hol'in o)hol=o.hol;if('Hw'in o)Hw=o.Hw;if('phase'in o)phase=o.phase;if('eyes'in o)eyes=o.eyes;if('tPhase'in o)tPhase=o.tPhase}};
+const awesome=window.awe={get skill(){return skill},set skill(v){skill=v},WT,eye:0,TL,onTilt,flatten,tiltNow,get role(){return role},get inpNow(){return[inp.x,inp.y,inp.down]},get bd(){return bd},RIG,SEA,wet:p=>wetAt(p[0],p[1],-p[2],.01),camok(){const p=cam.p,f=frame(S.u,S.r),a=add(f.pos,f.n,1);secs.clear();return{wet:wetAt(p[0],p[1],-p[2],.02),hid:clear_(a,p)<.99,d:hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])}},poseOf,steer,probe(){const q=new Uint16Array(W*H*4);STAGE.R.readRenderTargetPixels(RT.main,0,0,W,H,q);const f=Float32Array.from(q,THREE.DataUtils.fromHalfFloat);let bad=0,dark=0,x0=W,x1=0,y0=H,y1=0;for(let i=0;i<f.length;i+=4){const s=f[i]+f[i+1]+f[i+2],b=!isFinite(s)||s<-.01||s>3e4,k=s<.012;if(b)bad++;if(k)dark++;if(b||k){const x=(i/4)%W,y=(i/4/W)|0;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}}return{bad,dark,box:bad+dark?[x0,y0,x1,y1]:0,W,H}},drops,next,wipe,wake,big:v=>big=v,set ahead(v){AHEAD=v},set mode(v){STEER=v},get mode(){return STEER},SPOTS,setSpot,again,menu,pass,lineup,start:go_,get lined(){return lined},get done(){return S.done},dolph:v=>{awesomeDolph=v;wv.dolph=v},get spot(){return spot},steerIn,get wv(){return wv},get ride(){return ride},freeze:0,lock:0,S,inp,cam,step,advance,begin,setDay,DAYS,get,startSet,catchIt,get st(){return{phase,tPhase,hol,vp,Hw,amp,lab,xc,T,fade}},set:(o)=>{if('hol'in o)hol=o.hol;if('Hw'in o)Hw=o.Hw;if('phase'in o)phase=o.phase;if('eyes'in o)eyes=o.eyes;if('tPhase'in o)tPhase=o.tPhase}};
 boot();
 }
