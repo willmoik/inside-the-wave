@@ -1,6 +1,6 @@
 {
 /* ================= setup ================= */
-const VER='14'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
+const VER='15'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
 const $=i=>document.getElementById(i),cv=$('c');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const norm=a=>{const l=hypot(...a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
@@ -271,6 +271,19 @@ const MO=(()=>{const C={};for(const k in MOCAP){const [n,a]=MOCAP[k];C[k]={n,a:F
     if(T-Z.at>.3)Z.off=Z.last=null;Z.at=T;if(Z.sw&&Z.last)Z.off=Z.last.map((x,i)=>x-m[i]);Z.sw=0;if(Z.off){const e=Math.exp(-6.5*dt);Z.off=Z.off.map(x=>x*e);m=m.map((x,i)=>x+Z.off[i])}Z.last=m.slice();
     return{m,bob:m0[1]-1.04}}
   return{C,at,mixM,v,ride,Z}})();
+/* ---- weight ----
+   Where a surfer's weight has to be is not a choice: it lies along the push of the board, which is gravity and the force of the turn together.
+   That line (B) sets how far the board goes over on its rail and where the hips hang. Body shapes come from slow-motion footage:
+   line: folded over the front knee, back heel up, back arm trailing. carve: hips inside the turn, front arm at the target, back hand to the water.
+   cut: sat right back off the heels with the front leg long and the back arm high, then the arms open and the body unwinds. */
+const WT={v:null,a:[0,0,0],B:[0,1,0],g:0,line:0,carve:0,cut:0,open:0,hi:0,
+ step(f,dt){const on=phase=='drop'&&S.t>.5,vw=add(f.tx.map(x=>x*(S.vx-vp)),f.up,S.vs);if(dt>.002){if(WT.v&&on){const a=vw.map((x,i)=>(x-WT.v[i])/dt),l=hypot(...a),k=l>34?34/l:1;WT.a=WT.a.map((x,i)=>damp(x,a[i]*k,10,dt))}else WT.a=WT.a.map(x=>damp(x,0,6,dt));WT.v=vw}
+  const e=[WT.a[0]*.9,max(4.5,WT.a[1]*.6+9.8),WT.a[2]*.9],h=hypot(e[0],e[2]),m=e[1]*2.3,k=h>m?m/h:1;const B=norm([e[0]*k,e[1],e[2]*k]);WT.B=dt?norm(WT.B.map((x,i)=>damp(x,B[i],13,dt))):B;WT.g=hypot(...e)/9.8;
+  const Z=MO.Z,d=dt||1,ld=sm(2.5,15,hypot(WT.a[0],WT.a[2])),dn=S.om<-.35;
+  WT.cut=damp(WT.cut,on&&dn&&S.tube<.5?max((.35+.65*sm(1.5,9,hypot(...WT.a)))*sm(-.35,-1.35,S.om),Z.cut*.35):0,dn?11:4.5,d);WT.carve=damp(WT.carve,on&&S.om>.3&&S.tube<.5?ld*sm(.3,1.3,S.om):0,7,d);
+  // once the worst of the load is past the arms come open and round
+  WT.hi=max(WT.cut,WT.hi-d*.5);WT.open=damp(WT.open,WT.hi>.35&&(WT.cut<WT.hi*.86||S.om>-1.1)?1:0,WT.hi>.35?7:3,d);
+  WT.line=damp(WT.line,on?max(S.tube,cl(S.w)*.9,sm(7,12,S.v)*.72)*(1-max(WT.cut,WT.carve)*.8):0,5,d)}};
 const PW={stand:0,low:0,sit:1,prone:0};let bd={};
 function pose(dt){
   if(phase=='under'&&RIG.rag){bd.hip=RIG.limp();bd.box=bd.hip;return}
@@ -299,11 +312,17 @@ function pose(dt){
   bd.t=damp(bd.t||0,inp.a?1:0,9,dt||1);const pa=bd.pa=(bd.pa||[0,0,0]).map((v,i)=>damp(v,inp.a?inp.a[i]:0,30,dt||1)),live=bd.t*(phase=='over'||phase=='under'?0:1);
   if(live>.01){const y=riding2?(cl(S.dth||0,-.4,.4)*.75+.42*(1-S.tube*.5)*(1-sm(-.3,-1,S.yt||0)))*st:pa[2],R0=norm(cross(F,N));F=norm(add(F.map(v=>v*cos(y*live)),R0,sin(y*live)))}
   if(st>.5)F=norm(add(F,N,-S.w*.085*(1-live)));if(live>.01)F=norm(add(F,N,-Math.tan(cl(pa[1]*1.2,-.45,.34))*live*(riding2?st:.9)));
-  const roll=lerp(st*cl(S.om*.16+S.lean*.24,-.55,.55),cl(pa[0]*(riding2?st*1.35:1)+S.om*.03*st,-.9,.9),live);let R=norm(cross(F,N));N=cross(R,F);bd.F=F;
+  if(!dt)WT.v=null;WT.step(f,dt||0);const load_=max(WT.cut,WT.carve);
+  // weight on the tail through a turn: the nose comes up and the tail digs
+  if(riding2&&st>.3)F=norm(add(F,N,st*(.21*WT.cut+.08*WT.carve-.03*WT.line)*(1-.5*live)));
+  let R=norm(cross(F,N));N=cross(R,F);bd.F=F;
+  // the board tips until its deck faces the line of his weight. running straight across a steep face that puts the inside rail in the wall
+  const lay=atan2(dot(WT.B,R),max(.05,dot(WT.B,N))),phys=riding2&&phase=='drop'?cl(lay*lerp(.50,.90,load_)*(1-.45*S.tube)+.10*WT.carve,-1.12,1.0):cl(S.om*.16+S.lean*.24,-.55,.55);phys_=riding2&&phase=='drop'?lerp(phys,min(phys,-.98),WT.cut*(1-.45*WT.open)):phys;bd.rl=dt?damp(bd.rl||0,phys_,14,dt):phys_;
+  const roll=lerp(st*bd.rl,cl(pa[0]*(riding2?st*.85:1)+(riding2?bd.rl*.55*st:0),-1.1,1.1),live);
   const cht=riding2&&phase=='drop'?SEA.height((S.u+xc)*2.6,(f.p.tau+lab)*2.6)*cl(S.v/14):0;
-  const N2=add(N.map(v=>v*cos(roll+cht*.35)),R,sin(roll+cht*.35)),R2=norm(cross(F,N2)),C=add(add(f.pos,[0,0,0]),N,(riding2?-.005:lined&&phase=='title'?.035:.02)+cht*.28+live*(abs(sin(roll))*.03+abs(pa[1])*.08));bd.N=N2;bd.R=R2;bd.C=C;
+  const N2=add(N.map(v=>v*cos(roll+cht*.35)),R,sin(roll+cht*.35)),R2=norm(cross(F,N2)),C=add(add(f.pos,[0,0,0]),N,(riding2?-.005+.085*abs(sin(roll))*(1-live):lined&&phase=='title'?.035:.02)+cht*.28+live*(abs(sin(roll))*.03+abs(pa[1])*.08));bd.N=N2;bd.R=R2;bd.C=C;bd.roll=roll;
   // the body balances between straight up and the pull of the turn
-  const lean=st*.55,pk_=sm(.30,.85,abs(F[1]));let U=norm(add(N2.map(v=>v*lerp(1,.25+.95*pk_,st)),[0,1,0],st*(.85-.40*pk_)));U=norm(add(U,R,st*(.16+cl(S.om*.12+S.lean*.26,-.5,.5))));
+  const lean=st*.55,pk_=sm(.30,.85,abs(F[1]));let U=norm(add(N2.map(v=>v*lerp(1,.25+.95*pk_,st)),[0,1,0],st*(.85-.40*pk_)));U=norm(add(U,R,st*(.16+cl(S.om*.12+S.lean*.26,-.5,.5))));if(phase=='drop')U=norm(mix3(U,norm(mix3(WT.B,N2,.25)),st*.85));
   if(st>.5&&phase=='drop'&&S.t>1){let best=1,sc=99,dk=0;const tall=lerp(1.5,1.05,cl(S.crouch));
       for(const [l,d] of [[0,0],[.3,0],[.55,0],[.8,0],[1,0],[.55,.25],[.8,.25],[1,.25],[.8,.45],[1,.45]]){const V=norm(mix3(U,N,l));let bad=0;for(const [h,m] of [[.45,.16],[.75,.24],[1,.20]]){const q=add(C,V,h*tall*(1-d));if(wetAt(q[0],q[1],-q[2],m))bad++}const s=bad*3+l*.5+d;if(s<sc){sc=s;best=l;dk=d}if(!bad)break}
       bd.ln=dt?damp(bd.ln||0,best,9,dt):best;bd.dk=dt?damp(bd.dk||0,dk,9,dt):dk;U=norm(mix3(U,N,bd.ln))}else{bd.ln=bd.dk=0}
@@ -340,14 +359,27 @@ function pose(dt){
    poleM=(k,i,f0)=>s0=>{let v=f0(s0);if(mc&&wm>.01)v=mix3(v,add(s0,W3(MO.v(mc,i+1)).map(x=>x*.9)),wm*.8);if(mp)v=mix3(v,add(s0,W3(MO.v(mp,i+1)).map(x=>x*.9)),wPad*.9);return v},
    shA=(()=>{let a=shAx;if(mc)a=mix3(a,W3(MO.v(mc,4)),wm*max(.72,.95*Zm.cut));if(mp)a=mix3(a,add(R2.map(x=>-x),U,MO.v(mp,4)[1]*.8),wPad*.8);return norm(a)})(),hpA=mc?norm(mix3(hipAx,W3(MO.v(mc,3)),wm*(.45+.20*Zm.cut))):hipAx;
   const rock=x=>.075*(x/.95)**2*(x>0?1.5:.55),foot=(x,z)=>add(add(add(C,F,x),N2,.105+rock(x)),R2,z),fL=foot(.32,-.085),fR=foot(-.42,-.075);if(st>.01){ // hips stay over the board however hard he leans: that is what keeps the legs under him
-    const d=add(hip,C,-1),x=dot(d,F),y=dot(d,N2),z=dot(d,R2),lo=lerp(.60,.44,cl(S.crouch)),h=add(add(add(C,F,cl(x,-.17,.06)),N2,cl(y,lo,.86)),R2,cl(z,-.20,.03));hip=mix3(hip,h,st)}
+    const d=add(hip,C,-1),x=dot(d,F),y=dot(d,N2),z=dot(d,R2),lo=lerp(.60,.44,cl(S.crouch)),h=add(add(add(C,F,cl(x,-.17,.06)),N2,cl(y,lo,.86)),R2,cl(z,-.20,.03));hip=mix3(hip,h,st);
+    if(wRide>.01&&phase=='drop'){const c=WT.cut,v=WT.carve,l=WT.line*(1-.6*max(c,v)),t=S.tube,up_=norm(add(mix3(mix3(WT.B,U,.35+.5*t),N2,.30+.25*c),R2,-.30*c*(1-.5*WT.open))),hh=lerp(lerp(lerp(.64,.50,l),.48,v),lerp(.36,.46,WT.open),c)-.05*t+.10*(mc?mc[1]-1:0),along=-.10+.03*l-.09*v-.15*c*(1-.5*WT.open);
+      let p=add(add(C,F,along),N2,.10);p=add(p,up_,hh);p=add(p,R2,-.035-.13*c*(1-.5*WT.open)+.05*v);hip=mix3(hip,p,wRide*.88)}}
+  const heel=wRide*(phase=='drop'?cl(WT.line*.9+WT.carve*.35-WT.cut):0);
   const up=norm(add(q.ch,hip,-1)),cu=norm(add(add(up,norm(add(q.nk,q.ch,-1)),.8),U,.3*st));
   // arms follow a beat behind, like weight on a string
   const trailing=(k,p)=>{const o=add(p,C,-1),s=(bd.ar??={})[k]??={p:o,v:[0,0,0]};if(!dt){s.p=o;s.v=[0,0,0]}else for(let i=0;i<3;i++){const e=lerp(260,95,st);s.v[i]+=((o[i]-s.p[i])*e-s.v[i]*lerp(30,13,st))*dt;s.p[i]+=s.v[i]*dt}return add(C,s.p)};
   S.claim=dt?damp(S.claim||0,0,.55,dt):S.claim||0;const clm=sm(.30,.75,S.claim)*st,arm=(h,e,s,k)=>[s0=>{let v=add(h,s,-1).map(x=>x*1.12);const l=hypot(...v);v=mix3(v,norm([v[0],v[1]*.25-.10,v[2]]).map(x=>x*l),st*.85);if(clm>0)v=mix3(v,add(U,shAx,k=='L'?.35:-.35).map(x=>x*.56),clm);return trailing(k,add(s0,v))},s0=>add(add(s0,add(e,s,-1),1.1),U,-.22*st),null];
   const top_=norm(add(add([0,0,0],N2,cos(lb*PI)),F,sin(lb*PI)+.02)),leg=(a,t,k,f,open,kx,kd)=>[mix3(a,f,st),norm(mix3(norm(add(t,a,-1)),norm(add(R2,F,open)),st)),norm(add(mix3(top_,N2,st),F,sin(PI*st)*.6)),a=>mix3(kd?add(add(add(k,F,kd[0]*.4),N2,kd[1]*.4),R2,kd[2]*.4):k,add(add(add(a,R2,.85),F,kx),N2,.25),st)];
   const aL=arm(q.hL,q.eL,sL,'L'),aR=arm(q.hR,q.eR,sR,'R');let pu_=norm(add(up,mix3(U,N2,.3),1.1*st)),cu_=cu;if(mc){pu_=norm(mix3(pu_,W3(MO.v(mc,1)),wm*.55));cu_=norm(mix3(cu,W3(MO.v(mc,2)),wm*.66))}
-  RIG.stand({hip,up:pu_,left:hpA,chestUp:cu_,chestLeft:shA,look:(()=>{let a=norm(add(add(F,R2,.25*st+turn*.6),U,-.05+.03*st+.10*Zm.tb*st));const w=Zm.cut*sm(.12,.5,Zm.cp)*st*.72;if(w>.01){const b=norm(add(add([0,0,0],F,-.55),R2,-.85));a=norm(add(mix3(a,b,w),R2,-.25*w))}return a})(),headUp:norm(mix3(norm(add(U,F,.06*st)),N2,pr)),hands:{L:[armM('L',6,aL[0]),poleM('L',6,aL[1]),null],R:[armM('R',8,aR[0]),poleM('R',8,aR[1]),null]},feet:{L:leg(q.aL,q.tL,q.kL,fL,.55,.62,kp.L),R:leg(q.aR,q.tR,q.kR,fR,.12,.30,kp.R)}});
+  // the trunk: folded along the board on a fast line, over the toes in a bottom turn, and held upright while the legs lie over in a cutback
+  const shape=phase=='drop'?wRide:0,sl=shape*WT.line*(1-max(WT.cut,WT.carve)),sv=shape*WT.carve,sc_=shape*WT.cut;
+  if(shape>.01){const Y=[0,1,0],a=(x,y,z,k=U)=>norm(add(add(k.map(q=>q*y),F,x),R2,z));cu_=norm(mix3(cu_,a(.80,.66,.16),sl*.78));pu_=norm(mix3(pu_,a(.50,.86,.05),sl*.7));
+    cu_=norm(mix3(cu_,a(.42,.80,.42),sv*.7));pu_=norm(mix3(pu_,a(.22,.90,.34),sv*.6));
+    const ct=norm(add(add(Y.map(q=>q*.95),U,.35),F,lerp(.05,.30,WT.open)));cu_=norm(mix3(cu_,ct,sc_*.72));pu_=norm(mix3(pu_,norm(add(ct,U,.35)),sc_*.6))}
+  // arms as the footage has them, over the top of the captured swing
+  const reach=(h,k)=>[s0=>{let v=h[0](s0);if(shape<.01)return v;const Y=[0,1,0],L_=k=='L',to=(x,y,z,l,w)=>{if(w>.01)v=mix3(v,add(s0,norm(add(add(add([0,0,0],F,x),Y,y),R2,z)),RIG.AL*l),w)};
+      if(L_){to(.72,-.62,.22,.80,sl*.75);to(.95,-.05,.22,.94,sv*.75);to(.55,-.90,.05,.90,sc_*(1-WT.open)*.85);to(.60,.28,-.62,.95,shape*max(WT.cut,WT.open*.5)*WT.open*.75)}
+      else{to(-.90,-.02,-.10,.95,sl*.75*(1-S.tube));to(-.20,.95,.18,.96,sc_*(1-WT.open)*.85);to(-.55,.45,.50,.92,shape*max(WT.cut,WT.open*.5)*WT.open*.7)}
+      const q=hold_[k];return q?touch(k,s0,v):v},s0=>{const p=h[1](s0);if(shape<.01||k!='L')return p;const w=sc_*(1-WT.open)*.9+sl*.5*(1-sc_);return mix3(p,add(add(add(s0,F,.15),R2,-.75),[0,1,0],-.25),w)},h[2]];
+  RIG.stand({neck:phase=='drop'||phase=='over'?st:0,dt:dt||0,hip,up:pu_,left:hpA,chestUp:cu_,chestLeft:shA,look:(()=>{let a=norm(add(add(F,R2,.25*st+turn*.6),U,-.05+.03*st+.10*Zm.tb*st));const w=Zm.cut*sm(.12,.5,Zm.cp)*st*.72;if(w>.01){const b=norm(add(add([0,0,0],F,-.55),R2,-.85));a=norm(add(mix3(a,b,w),R2,-.25*w))}return a})(),headUp:norm(mix3(norm(add(U,F,.06*st)),N2,pr)),hands:{L:reach([armM('L',6,aL[0]),poleM('L',6,aL[1]),null],'L'),R:reach([armM('R',8,aR[0]),poleM('R',8,aR[1]),null],'R')},feet:{L:leg(q.aL,q.tL,q.kL,fL,.55,.62,kp.L),R:(g=>{if(heel<.01)return g;const e=heel;return[add(add(g[0],N2,.085*e),R2,.035*e),norm(add(g[1],N2,-.75*e)),norm(add(g[2],R2,.75*e)),a=>add(add(g[3](a),F,.45*e),N2,-.30*e)]})(leg(q.aR,q.tR,q.kR,fR,.12,.30,kp.R))}});
   RIG.board(C,F,N2,R2);const Q=RIG.P;bd.hands=[[Q.wrL,0],[Q.wrR,PI]];bd.box=add(q.hip,U,.12);bd.st=st;bd.hip=Q.hip;{const h=Q.he;bd.hp=dt&&bd.hp?bd.hp.map((v,i)=>damp(v,h[i],7,dt)):[...h];const d=bd.hp.map((v,i)=>v-h[i]),l=hypot(...d)||1,m=min(l,.22)/l;bd.sw=d.map(v=>v*m)}}
 /* ---- wipeout: what the water does to a loose body ---- */
 const TUMBLE=2.5;let prof=null;
@@ -372,7 +404,7 @@ function meshBody(){const m=RIG.mesh(),geo=STAGE.packed(m.v,{aP:3,aN:3,aJ:4,aW:4
   cloth={uO:[...BODY.colors[5],...['#efe8d8','#a07a50','#efe8d8','#efe8d8'].flatMap(hex)]}}
 // ---- his pictures, and two small views of him from the sun and from straight above, which is where shadows come from
 const SKN={};let SH=null;const SHN=1024;
-async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{SKN[k]=STAGE.picture(i);ok()};i.onerror=no;i.src='assets/'+u+'?v=14'});
+async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{SKN[k]=STAGE.picture(i);ok()};i.onerror=no;i.src='assets/'+u+'?v=15'});
   await Promise.all([img('uSuit','suit.jpg'),img('uSuitN','suit-n.jpg'),img('uSkin','skin.jpg'),img('uHair','hair.webp')]);BODY.bin=Uint8Array.from(atob(BODY.b),c=>c.charCodeAt(0)).buffer;BODY.b='';
   SH={s:STAGE.shadowMap(SHN),u:STAGE.shadowMap(SHN),eye:STAGE.view()}}
 // a flat view of a box around him, looking along -d
@@ -678,6 +710,6 @@ async function boot(){
     phase='title';ready=true;$('load').hidden=true;$('go').hidden=$('tv').hidden=false;requestAnimationFrame(tick)
   }catch(e){console.error(e);$('load').textContent='Your graphics chip could not start the water. Try another browser.'}}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;$('load').hidden=false;$('load').textContent='The graphics were interrupted. Reload to paddle back out.';$('title').hidden=false;$('title').classList.remove('gone');$('go').hidden=true});
-const awesome=window.awe={eye:0,TL,onTilt,flatten,tiltNow,get role(){return role},get inpNow(){return[inp.x,inp.y,inp.down]},get bd(){return bd},RIG,SEA,wet:p=>wetAt(p[0],p[1],-p[2],.01),camok(){const p=cam.p,f=frame(S.u,S.r),a=add(f.pos,f.n,1);secs.clear();return{wet:wetAt(p[0],p[1],-p[2],.02),hid:clear_(a,p)<.99,d:hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])}},poseOf,steer,probe(){const q=new Uint16Array(W*H*4);STAGE.R.readRenderTargetPixels(RT.main,0,0,W,H,q);const f=Float32Array.from(q,THREE.DataUtils.fromHalfFloat);let bad=0,dark=0,x0=W,x1=0,y0=H,y1=0;for(let i=0;i<f.length;i+=4){const s=f[i]+f[i+1]+f[i+2],b=!isFinite(s)||s<-.01||s>3e4,k=s<.012;if(b)bad++;if(k)dark++;if(b||k){const x=(i/4)%W,y=(i/4/W)|0;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}}return{bad,dark,box:bad+dark?[x0,y0,x1,y1]:0,W,H}},drops,next,wipe,wake,big:v=>big=v,set ahead(v){AHEAD=v},set mode(v){STEER=v},get mode(){return STEER},SPOTS,setSpot,again,menu,pass,lineup,start:go_,get lined(){return lined},get done(){return S.done},dolph:v=>{awesomeDolph=v;wv.dolph=v},get spot(){return spot},steerIn,get wv(){return wv},get ride(){return ride},freeze:0,lock:0,S,inp,cam,step,advance,begin,setDay,DAYS,get,startSet,catchIt,get st(){return{phase,tPhase,hol,vp,Hw,amp,lab,xc,T,fade}},set:(o)=>{if('hol'in o)hol=o.hol;if('Hw'in o)Hw=o.Hw;if('phase'in o)phase=o.phase;if('eyes'in o)eyes=o.eyes;if('tPhase'in o)tPhase=o.tPhase}};
+const awesome=window.awe={WT,eye:0,TL,onTilt,flatten,tiltNow,get role(){return role},get inpNow(){return[inp.x,inp.y,inp.down]},get bd(){return bd},RIG,SEA,wet:p=>wetAt(p[0],p[1],-p[2],.01),camok(){const p=cam.p,f=frame(S.u,S.r),a=add(f.pos,f.n,1);secs.clear();return{wet:wetAt(p[0],p[1],-p[2],.02),hid:clear_(a,p)<.99,d:hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])}},poseOf,steer,probe(){const q=new Uint16Array(W*H*4);STAGE.R.readRenderTargetPixels(RT.main,0,0,W,H,q);const f=Float32Array.from(q,THREE.DataUtils.fromHalfFloat);let bad=0,dark=0,x0=W,x1=0,y0=H,y1=0;for(let i=0;i<f.length;i+=4){const s=f[i]+f[i+1]+f[i+2],b=!isFinite(s)||s<-.01||s>3e4,k=s<.012;if(b)bad++;if(k)dark++;if(b||k){const x=(i/4)%W,y=(i/4/W)|0;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}}return{bad,dark,box:bad+dark?[x0,y0,x1,y1]:0,W,H}},drops,next,wipe,wake,big:v=>big=v,set ahead(v){AHEAD=v},set mode(v){STEER=v},get mode(){return STEER},SPOTS,setSpot,again,menu,pass,lineup,start:go_,get lined(){return lined},get done(){return S.done},dolph:v=>{awesomeDolph=v;wv.dolph=v},get spot(){return spot},steerIn,get wv(){return wv},get ride(){return ride},freeze:0,lock:0,S,inp,cam,step,advance,begin,setDay,DAYS,get,startSet,catchIt,get st(){return{phase,tPhase,hol,vp,Hw,amp,lab,xc,T,fade}},set:(o)=>{if('hol'in o)hol=o.hol;if('Hw'in o)Hw=o.Hw;if('phase'in o)phase=o.phase;if('eyes'in o)eyes=o.eyes;if('tPhase'in o)tPhase=o.tPhase}};
 boot();
 }

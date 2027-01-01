@@ -37,9 +37,13 @@ function limbs(q){ // q: joints, all in the room
   bone('thigh'+s,fr(A(kn,th,-1),g),th);bone('shin'+s,fr(A(an,kn,-1),g),kn);const fd=q['fd'+s],fu=q['fu'+s],x=X(fu,fd),F=fr(A(fd,fu,-.26),x);bone('foot'+s,F,an);bone('toe'+s,fr(A(fd,fu,-.1),x),A(an,put(F,off('foot'+s,j['ba'+s]))))}
  halves();P=q}
 // t: hip, up, left, chestUp, chestLeft, look, headUp, hands [target,pole], feet [ankle, toes, sole up, knee pole]
-function stand(t){let hip=t.hip;const Fh=fr(t.up,t.left),Fc=fr(t.chestUp,t.chestLeft),Fb=fr(M3(Fh[1],Fc[1],.5),M3(Fh[0],Fc[0],.5));
+let nk_=null;function stand(t){let hip=t.hip;const Fh=fr(t.up,t.left),Fc=fr(t.chestUp,t.chestLeft),Fb=fr(M3(Fh[1],Fc[1],.5),M3(Fh[0],Fc[0],.5));
  for(let n=0;n<3;n++)for(const s of 'LR'){const a=t.feet[s][0],th=A(hip,put(Fh,R['th'+s])),d=L(th,a),m=TL_*.985;if(d>m)hip=A(hip,A(a,th,-1),(d-m)/d)}
  const q={hip,left:Fh[0],front:Fc[2]};bone('hips',Fh,hip);const be=A(hip,put(Fh,R.belly));bone('belly',Fb,be);const ch=A(be,put(Fb,R.chest));bone('chest',Fc,ch);const nk=A(ch,put(Fc,R.neck));
+ // a neck turns about 50 degrees in comfort and never snaps round: the eyes and shoulders do the rest
+ if(t.neck>.01){const w=t.neck,lk=N(t.look),T2=2*Math.PI;let y=Math.atan2(D(lk,Fc[0]),D(lk,Fc[2])),p=Math.asin(Math.max(-1,Math.min(1,D(lk,Fc[1]))));if(nk_&&t.dt){while(y-nk_.y>Math.PI)y-=T2;while(y-nk_.y<-Math.PI)y+=T2}y=Math.max(-2.4,Math.min(2.4,y));
+  const ys=.92*Math.tanh(y/1.05),ps=.42*Math.tanh(p/.45);if(!nk_||!t.dt)nk_={y,a:ys,b:ps,va:0,vb:0};else{nk_.y=y;const h=Math.min(t.dt,.05);for(const [v,u,g] of [['a','va',ys],['b','vb',ps]]){nk_[u]+=((g-nk_[v])*90-nk_[u]*19)*h;nk_[v]+=nk_[u]*h}}
+  const c=Math.cos(nk_.b),l=put(Fc,[Math.sin(nk_.a)*c,Math.sin(nk_.b),Math.cos(nk_.a)*c]);let hu=N(t.headUp);const g=Math.acos(Math.max(-1,Math.min(1,D(hu,Fc[1])))),m=.30;if(g>m)hu=N(M3(Fc[1],hu,m/g));t.look=N(M3(t.look,l,w));t.headUp=N(M3(t.headUp,hu,w))}else nk_=null;
  const hz=N(A(t.look,t.headUp,-D(t.look,t.headUp))),Fd=fr(t.headUp,X(t.headUp,hz)),Fn=fr(M3(Fc[1],Fd[1],.6),M3(Fc[0],Fd[0],.55)),he=A(nk,put(Fn,R.head));bone('neck',Fn,nk);bone('head',Fd,he);q.ch=ch;q.nk=nk;q.he=he;q.hu=Fd[1];
  for(const s of 'LR'){const cl=A(ch,put(Fc,R['cl'+s])),s0=A(ch,put(Fc,R['shc'+s])),tg=t.hands[s][0](s0),lift=Math.max(-.12,Math.min(.45,D(N(A(tg,s0,-1)),Fc[1])*.4)),Fk=frZ(A(A(s0,cl,-1),Fc[1],lift*.19),Fc[2]);bone('clav'+s,Fk,cl);const sh=A(cl,put(Fk,R['sh'+s])),[el,wr]=mid(sh,tg,U1,U2,t.hands[s][1](sh));
   q['sh'+s]=sh;q['el'+s]=el;q['wr'+s]=wr;q['hd'+s]=t.hands[s][2]||null;
