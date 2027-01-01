@@ -47,6 +47,8 @@ Then open `http://localhost:8000`. Phones only share tilt over HTTPS, so test th
 - `index.html`, `css/style.css`: the page and its overlays
 - `js/wave.js`: the shape of the wave, and how much water the light passes through
 - `js/shaders.js`: water, sky, surfer, spray and post-processing
+- `js/mocap.js`: captured movement, fitted to a board
+- `js/dolphin.js`: dolphins: body, swimming and leaps
 - `js/surfer.js`: the surfer: body, hair and skeleton, packed
 - `assets/`: his wetsuit, skin and hair pictures
 - `js/body.js`: moves the skeleton, solves the limbs, ragdoll, and the board's shape
@@ -60,3 +62,5 @@ Hosted with GitHub Pages from the root of `main`.
 ## Credits
 
 The surfer's body, skeleton, clothing layer, skin, hair and eyes come from MakeHuman, through [MPFB](https://github.com/makehumancommunity/mpfb2), its add-on for Blender. MakeHuman releases these assets as CC0 (public domain). The wetsuit pattern was painted for this game.
+
+The surfer's movement comes from motion capture of skateboarding, front crawl and getting up from the floor. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

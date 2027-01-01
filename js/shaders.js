@@ -148,9 +148,9 @@ void main(){
   o=vec4(ok(c,uBody),1.);}`;
 
 // spray, mist and boil: positions come from the seed and the clock
-const VPART=HEAD+`layout(location=0)in vec4 aS;layout(location=1)in vec4 aD;uniform mat4 uVP;uniform vec3 uEye;uniform vec3 uMe;uniform float uH,uT,uHol,uVp,uPx,uKind,uAmp,uCurl;out vec4 C;out float Q;
+const VPART=HEAD+`layout(location=0)in vec4 aS;layout(location=1)in vec4 aD;uniform mat4 uVP;uniform vec3 uEye;uniform vec3 uMe;uniform float uH,uT,uHol,uVp,uPx,uKind,uAmp,uCurl;out vec4 C;out float Q,Zs;
 void main(){vec3 p;float a,s;Q=aS.w*61.;
- if(uKind>.5){p=aS.xyz;s=aS.w;a=aD.x;Q=aD.y;C=vec4(1.,1.,1.,a);}
+ Zs=1.;if(uKind>.5){p=aS.xyz;s=aS.w;Zs=s;a=aD.x;Q=aD.y;C=vec4(1.,1.,1.,a);}
  else{float k=aD.x,life=mix(1.1,2.6,aS.z);float ag=fract(uT/life+aS.w),t=ag*life;float g=aS.x,h=aS.y;
   if(k<.34){ // the lip exploding on the flats
     float u=-2.05-pow(g,1.6)*6.;p=vec3(u*uH-uVp*t*.55,0.,-(1.35+.5*h)*uH);p.y=.1+t*(2.6+5.2*aD.y*uH/3.6)-4.9*t*t*.8;p.z-=(aD.z-.3)*3.2*t;p.x+=(aD.w-.5)*3.*t;s=.35+1.5*ag;a=.40*(1.-ag)*smoothstep(0.,.08,ag)*uHol;}
@@ -163,9 +163,10 @@ void main(){vec3 p;float a,s;Q=aS.w*61.;
   p.y*=mix(.4,1.,uAmp);vec3 sg=uMe-uEye;float sk=clamp(dot(p-uEye,sg)/dot(sg,sg),0.,1.05);a*=mix(1.,smoothstep(.5,2.6,length(p-uEye-sg*sk)-s*.35),step(-500.,uMe.y));C=vec4(1.,1.,1.,a*uCurl);}
  vec3 e=p-uEye;float D=length(e);C.a*=smoothstep(.5,2.6,D);gl_Position=uVP*vec4(p,1.);gl_PointSize=min(uPx*s/max(gl_Position.w,.1),420.);
  C.rgb=normalize(e);}`;
-const FPART=HEAD+SKYFN+`in vec4 C;in float Q;out vec4 o;uniform sampler2D uTex;uniform float uT;uniform vec3 uLit;
+const FPART=HEAD+SKYFN+`in vec4 C;in float Q,Zs;out vec4 o;uniform sampler2D uTex;uniform float uT;uniform vec3 uLit;
 void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;float n=texture(uTex,gl_PointCoord*.23+vec2(Q*.37,Q*.71)).a,n2=texture(uTex,gl_PointCoord*.42+vec2(Q*.11,Q*.53)).a;
- float a=C.a*smoothstep(1.,.05,r+(n-.5)*1.3)*exp(-r*2.2)*(.4+1.3*n2);if(a<.004)discard;float f=clamp(dot(C.rgb,uSun),0.,1.);
+ float a=C.a*smoothstep(1.,.05,r+(n-.5)*1.3)*exp(-r*2.2)*(.4+1.3*n2);if(Zs<.06)a=min(1.,C.a*1.7)*smoothstep(1.,.10,r); // crisp
+ if(a<.004)discard;float f=clamp(dot(C.rgb,uSun),0.,1.);
  vec3 c=uLit*(.30+.55*f*f+1.3*pow(f,14.))+uZen*.42+uHor*.34;a=clamp(a,0.,1.);o=vec4(ok(c,vec3(0.))*a,a);}`;
 const VRIB=HEAD+`layout(location=0)in vec4 aS;layout(location=1)in vec2 aD;uniform mat4 uVP;out vec2 W;out float E;out vec3 P;void main(){W=aD;E=aS.w;P=aS.xyz;gl_Position=uVP*vec4(aS.xyz,1.);gl_Position.z-=.0006*gl_Position.w;}`;
 const FRIB=HEAD+SKYFN+`in vec2 W;in float E;in vec3 P;out vec4 o;uniform sampler2D uTex;uniform vec3 uLit;uniform float uAl;

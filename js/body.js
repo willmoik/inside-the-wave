@@ -70,7 +70,7 @@ function mesh(){const n=BODY.n,T3=BODY.t*3,B=BODY.bin,dv=new DataView(B),S=19,v=
  for(let i=0;i<n;i++){const o=i*S,m=b[o4+i];for(let k=0;k<3;k++){v[o+k]=dv.getUint16(i*6+k*2,true)/65535*BODY.sc+BODY.mn[k];v[o+3+k]=dv.getInt8(o1+i*3+k)/127}for(let k=0;k<2;k++)v[o+16+k]=dv.getUint16(o0+i*4+k*2,true)/65535;for(let k=0;k<4;k++){v[o+6+k]=b[o2+i*4+k];v[o+10+k]=b[o3+i*4+k]/255}
   for(let h=0;h<HALF.length;h++){const pa=bi[HALF[h][0]],pb=bi[HALF[h][1]];let x=-1,y=-1,z=-1;for(let k=0;k<4;k++){const w=v[o+10+k],q=v[o+6+k];if(!w)z=k;else if(q==pa)x=k;else if(q==pb)y=k}
    if(x>=0&&y>=0){const w=Math.min(v[o+10+x],v[o+10+y]);v[o+10+x]-=w;v[o+10+y]-=w;if(z<0)z=v[o+10+x]?y:x;v[o+6+z]=NB+1+h;v[o+10+z]=2*w}}
-  v[o+14]=m;if(m==5)v[o+15]=Math.max(0,Math.min(.22,(v[o+1]-BODY.h+.06)*2.2))}
+  v[o+14]=m;if(m==5)v[o+15]=.30*v[o+17]}
  const idx=[];for(let i=0;i<BODY.t*3;i++)idx.push(dv.getUint16(oi+i*2,true));
  // the board: outline, rocker, foiled thickness, soft rails, three fins. 
  const [bw,be,bn]=[1,.62,.18],sx=x=>x,base=n;
@@ -80,7 +80,7 @@ function mesh(){const n=BODY.n,T3=BODY.t*3,B=BODY.bin,dv=new DataView(B),S=19,v=
  for(let a=0;a<NS;a++)for(let c=0;c<NR;c++){const i=first+a*NR+c,k=first+a*NR+(c+1)%NR;ids.push(i,k,i+NR,k,k+NR,i+NR)}
  for(const [x,z,h,cant] of [[-.83,0,.115,0],[-.62,.13,.11,.12],[-.62,-.13,.11,-.12]])for(const sd of [-1,1]){const y=.075*(x/.95)**2*.55-.018,nn=N([0,-cant*sd*0,sd]),a=add([x+.06,y,z],nn,8,0,x),b2=add([x-.06,y,z],nn,8,0,x),c2=add([x-.10,y-h,z+cant*h],nn,8,0,x),d=add([x-.05,y-h*.8,z+cant*h*.8],nn,8,0,x);ids.push(a,b2,c2,a,c2,d)}
  const out=new Float32Array((base+pts.length)*S);out.set(v);pts.forEach((p,i)=>out.set(p,(base+i)*S));return{v:out,i:new Uint16Array([...idx,...ids]),S}}
-return{mats,NB,stand,board,fall,tumble,limp,mesh,get P(){return P},get rag(){return rag},drop(){rag=null},A,N,X,D,M3}};
+return{AL:U1+U2,LL:TL_,mats,NB,stand,board,fall,tumble,limp,mesh,get P(){return P},get rag(){return rag},drop(){rag=null},A,N,X,D,M3}};
 
 const SKINV=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aJ;layout(location=3)in vec4 aW;layout(location=4)in vec2 aM;layout(location=5)in vec3 aQ;
 uniform mat4 uVP;uniform mat4 uB[30];uniform vec3 uSw;out vec3 P,Nn,B;out vec2 M;
@@ -114,11 +114,11 @@ void main(){vec3 V=normalize(uEye-P),n=normalize(Nn),al;float id=fract(52.982918
   float pad=top*smoothstep(-.535,-.54,x)*smoothstep(-.875,-.87,x)*smoothstep(.155+.06*(x+.875),.150+.06*(x+.875),abs(z));if(pad>.01){float gv=.5+.5*cos(x*420.)*cos(z*420.);al=mix(al,vec3(.018,.02,.024)*(.6+.6*gv),pad);ro=mix(ro,.8,pad);coat*=1.-pad;cav=mix(1.,.6+.4*gv,pad);}
  }
  else if(M.x>5.5){vec4 c=texture(uHair,B.xy);alpha=c.a;al=vec3(.012,.009,.008);ro=.6;}
- else if(M.x>4.5){vec4 c=texture(uHair,B.xy);alpha=clamp((c.a-.45)/max(fwidth(c.a),.06)+.5,0.,1.);float g=dot(c.rgb,vec3(.33));al=vec3(.030,.024,.021)*(.35+3.2*g);n=normalize(n+(g-.22)*1.2*normalize(cross(n,vec3(.3,1.,.1))));ro=.42;f0=.046;trans=.35;cav=smoothstep(.02,.22,g)*.6+.4;}
- else if(M.x>2.5){vec4 c=texture(uHair,B.xy);if(c.a<.5)discard;al=lin(c.rgb)*.42;ro=.22;coat=.25;cav=.55;}
- else if(M.x>.5){al=lin(texture(uSkin,B.xy).rgb)*vec3(.50,.47,.45);sss=1.;ro=.44;f0=.028;coat=.35*uWet;
+ else if(M.x>4.5){vec4 c=texture(uHair,B.xy);alpha=clamp((c.a-.45)/max(fwidth(c.a),.06)+.5,0.,1.);float g=dot(c.rgb,vec3(.33));al=vec3(.021,.017,.016)*(.30+8.*g);n=normalize(n+(g-.07)*2.4*normalize(cross(n,vec3(.3,1.,.1))));ro=.40;f0=.046;trans=.30;cav=smoothstep(.02,.11,g)*.65+.35;}
+ else if(M.x>2.5){vec4 c=texture(uHair,B.xy);if(c.a<.5)discard;al=lin(c.rgb)*.62;ro=.22;coat=.25;cav=.55;}
+ else if(M.x>.5){al=lin(texture(uSkin,B.xy).rgb)*vec3(.86,.84,.84);sss=1.;ro=.44;f0=.028;coat=.35*uWet;
    float pr=texture(uTex,B.xy*9.).a;n=bump(n,B.xy*9.,(texture(uTex,B.xy*9.).xy-.5)*.10);ro+=(pr-.5)*.16;}
- else{vec3 t=texture(uSuitN,B.xy).xyz;al=lin(texture(uSuit,B.xy).rgb);n=bump(n,B.xy,vec2(t.x*2.-1.,-(t.y*2.-1.))*1.15);ro=t.z;ro+=.06;coat=uWet*.30;f0=.035;}
+ else{vec3 t=texture(uSuitN,B.xy).xyz;al=lin(texture(uSuit,B.xy).rgb);n=bump(n,B.xy,vec2(t.x*2.-1.,-(t.y*2.-1.))*1.15);ro=t.z;ro+=.06;coat=uWet*.24;f0=.035;}
  if(alpha<.02)discard;
  if(dot(n,V)<.03)n=normalize(n+V*(.03-dot(n,V)));
  // everything near the waterline is darker and glossier

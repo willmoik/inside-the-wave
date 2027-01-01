@@ -65,5 +65,5 @@ const SEA_={
  2:t=>({kelp:stand(17,51,17,6.5,9,[[1,1,1],[1.15,1.05,.8],[.85,.95,.8]],-3.4,-12),rock:bed(13,55,20,FLOOR,1,2.4,[[.34,.32,.26],[.40,.34,.24]]),fish:school(13,[-.6,-1,-4.4,1.6],2.1,.33,.33,[OR],t,61),sardine:school(60,[2.5,.5,-8,1.1],2.8,.42,.24,[[.9,1,.9]],t,71),leopard:[pass(t,[-6,-1.9,-5.2],[6.5,-1.7,-4.2],17,1.6,{at:5,bob:.06})]}),
  3:t=>({rock:bed(6,81,22,FLOOR,.8,1.8,[[.40,.36,.28]]),sardine:school(70,[2.4,-.3,-7.5,1.4],2.6,.5,.24,[[1,1,1]],t,85),ray:[pass(t,[4.5,-1.7,-4.8],[-6,-1.3,-4.2],16,1.7,{at:4.2})],shark:[pass(t,[-10,-.6,-11.5],[11,-.2,-10.5],24,3.3,{at:8})]}),
  4:t=>({sardine:[...school(170,[.4,-.4,-7.2,3],3.3,.62,.30,[[1,1,1],[.85,.95,1.05]],t,91)],shark:[pass(t,[10,-1.6,-12.5],[-11,-1,-11],27,3.4,{at:9})]})};
-function below(kind,t,dolph,u){const L=SEA_[kind](t);if(dolph)L.dolphin=[0,1,2].map(i=>pass(t,[-6,.5-i*.5,-5.2-i*1.3],[6.5,1.0-i*.35,-4.4-i*1.3],8.5,2.2,{at:3.1-i*.75,bob:.3}));for(const k in L)draw(k,L[k],u)}
+function below(kind,t,dolph,u){const L=SEA_[kind](t);if(dolph)DOLPHIN.draw([0,1,2].map(i=>{const q=pass(t,[-6,.5-i*.5,-5.2-i*1.3],[6.5,1.0-i*.35,-4.4-i*1.3],8.5,2.3,{at:3.1-i*.75,bob:.3}),e=.5+.5*Math.sin(t*.9+i*2);return[...q.slice(0,6),t*6.283*(1.0+.12*i)+i*2,q[7],.45+.5*e,.18*Math.sin(t*.7+i),.12*Math.cos(t*.5+i),0]}),{...u,uGhost:0});for(const k in L)draw(k,L[k],u)}
 return{init,draw,below}})();
