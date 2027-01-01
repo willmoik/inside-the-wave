@@ -51,10 +51,12 @@ void main(){vec3 V=uEye-P;float D=length(V);V/=D;vec3 n=normalize(N);if(dot(n,V)
  vec3 h=normalize(V+uSun),r=reflect(-V,n);float F=.025+.975*pow(1.-nv,5.),w=texture(uTex,Q.xz*4.+Q.y).a;vec3 sk=r.y>-.05?sky(vec3(r.x,abs(r.y),r.z),2.+w*1.5):uBnc;
  c+=sk*F*.85+uLit*(pow(max(dot(n,h),0.),220.)*2.6+pow(max(dot(n,h),0.),36.)*.10)*step(0.,dot(n,uSun));
  o=vec4(ok(c,al*.2),1.);}`;
-let g,prog,use,vao,nI,ib;const buf=new Float32Array(12*12);
-function init(gl,program,use_){g=gl;use=use_;prog=program(VS,FS);const m=mesh();nI=m.i.length;vao=g.createVertexArray();g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,m.v,g.STATIC_DRAW);[[0,3,0],[1,3,12],[2,1,24]].forEach(([i,n,o])=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,g.FLOAT,false,28,o)});
-  ib=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,ib);g.bufferData(g.ARRAY_BUFFER,buf,g.DYNAMIC_DRAW);for(let i=0;i<3;i++){g.enableVertexAttribArray(3+i);g.vertexAttribPointer(3+i,4,g.FLOAT,false,48,i*16);g.vertexAttribDivisor(3+i,1)}g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,m.i,g.STATIC_DRAW);g.bindVertexArray(null)}
-function draw(L,u){if(!L.length)return;const n=Math.min(12,L.length);for(let i=0;i<n;i++)buf.set(L[i],i*12);g.bindBuffer(g.ARRAY_BUFFER,ib);g.bufferSubData(g.ARRAY_BUFFER,0,buf,0,n*12);use(prog,u);g.bindVertexArray(vao);g.drawElementsInstanced(g.TRIANGLES,nI,g.UNSIGNED_SHORT,0,n);g.bindVertexArray(null)}
+let ghost,solid,inst,geo;
+function init(){const m=mesh();geo=STAGE.packed(new Float32Array(12*12),{iA:4,iB:4,iC:4},null,{inst:1,live:1});inst=geo.buf;STAGE.packed(m.v,{aP:3,aN:3,aK:1},m.i,{on:geo});
+  ghost=STAGE.mesh(geo,STAGE.material(VS,FS,{...STAGE.FADE,depthFunc:THREE.GreaterDepth,side:THREE.FrontSide}),1);solid=STAGE.mesh(geo,STAGE.material(VS,FS),2);hide()}
+function hide(){ghost.visible=solid.visible=false}
+// sunk: also show the part under water, as a dark shape in the wave
+function draw(L,u,sunk){if(!L.length)return hide();const n=Math.min(12,L.length);for(let i=0;i<n;i++)inst.array.set(L[i],i*12);inst.needsUpdate=true;geo.instanceCount=n;solid.visible=true;STAGE.set(solid.material,{...u,uGhost:0});if(ghost.visible=!!sunk)STAGE.set(ghost.material,{...u,uGhost:1})}
 /* ---- the pod ---- */
 // where each one likes to be: ahead of you, share of the way up the face, length, and its turn to leap
 const LIKE=[[2.7,.32,2.55,0],[5.5,.52,2.75,.50],[8.2,.30,2.40,1.05]];let D=[];const G=9.8;
@@ -88,4 +90,4 @@ function pod(w,dt,splash){
     const ref=un(d.mode=='air'?plus([0,1,0],q.n,.15):plus([0,.55,0],q.n,.8)),R0=[-Math.sin(yw),0,Math.cos(yw)],U0=cr(R0,F),ro=Math.atan2(dt_(ref,R0),dt_(ref,U0))+(d.mode=='air'&&d.i==1?.55*ease(.1,.9,d.m):0);d.ro=damp(d.ro??ro,ro,4.5,dt);
     d.out=[...d.p,L,yw,pt,d.ph,d.ro,d.amp,d.kv,d.kl,Math.max(0,-d.dep)]}
   return D.map(d=>d.out)}
-return{init,draw,pod,reset(){D=[]},get D(){return D}}})();
+return{init,draw,hide,pod,reset(){D=[]},get D(){return D}}})();

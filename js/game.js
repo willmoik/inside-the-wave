@@ -1,7 +1,7 @@
 {
 /* ================= setup ================= */
-const VER='12'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
-const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+const VER='13'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
+const $=i=>document.getElementById(i),cv=$('c');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const norm=a=>{const l=hypot(...a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
 // times of day: the sun always sits behind the wave, so its light comes through the water
@@ -10,12 +10,7 @@ const DAYS=[
  {n:'Late afternoon',el:13,az:33,I:3.0,sun:[1,.74,.42],zen:[.11,.24,.48],hor:[.92,.66,.42],abs:[.50,.115,.085],sca:[.14,.66,.52],body:[.012,.105,.135],land:[.20,.24,.10],cov:.46,seed:8.4,warm:.6,exp:.84},
  {n:'Sunset',el:6,az:29,I:2.7,sun:[1,.50,.24],zen:[.13,.15,.36],hor:[.98,.42,.28],abs:[.26,.105,.115],sca:[.40,.60,.46],body:[.034,.110,.170],land:[.16,.13,.12],cov:.43,seed:14.7,warm:.9,exp:1.0},
  {n:'First light',el:9,az:35,I:2.6,sun:[1,.72,.56],zen:[.15,.25,.46],hor:[.90,.68,.66],abs:[.48,.115,.075],sca:[.12,.58,.60],body:[.014,.100,.150],land:[.14,.20,.15],cov:.48,seed:21.3,warm:.4,exp:.98}];
-let day=DAYS[0],SUN=[0,1,0],SUNC=[1,1,1],TA,TB,prog={},tex,vao,ibo,nIdx,vbo,skyTex,HDR=false,ready=false;
-function program(vs,fs){const p=g.createProgram();for(const [t,s] of [[g.VERTEX_SHADER,vs],[g.FRAGMENT_SHADER,fs]]){const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(o)+s.slice(40,160));g.attachShader(p,o)}g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));
-  const u={};for(let i=0,n=g.getProgramParameter(p,g.ACTIVE_UNIFORMS);i<n;i++){const a=g.getActiveUniform(p,i),k=a.name.replace('[0]','');u[k]=[g.getUniformLocation(p,a.name),a.type,a.size]}return{p,u}}
-let cur;function use(p,vals){cur=p;g.useProgram(p.p);let unit=0;for(const k in vals){const e=p.u[k];if(!e)continue;const v=vals[k],[l,t]=e;
-  if(t==g.SAMPLER_2D){g.activeTexture(g.TEXTURE0+unit);g.bindTexture(g.TEXTURE_2D,v);g.uniform1i(l,unit++)}else if(t==g.SAMPLER_2D_SHADOW){g.activeTexture(g.TEXTURE0+unit);g.bindTexture(g.TEXTURE_2D,v);g.uniform1i(l,unit++)}else if(t==g.FLOAT)g.uniform1f(l,v);else if(t==g.FLOAT_VEC2)g.uniform2fv(l,v);else if(t==g.FLOAT_VEC3)g.uniform3fv(l,v);else if(t==g.FLOAT_VEC4)g.uniform4fv(l,v);else if(t==g.FLOAT_MAT3)g.uniformMatrix3fv(l,false,v);else if(t==g.FLOAT_MAT4)g.uniformMatrix4fv(l,false,v)}}
-const quad=()=>{g.bindVertexArray(empty);g.drawArrays(g.TRIANGLES,0,3)};let empty;
+let day=DAYS[0],SUN=[0,1,0],SUNC=[1,1,1],TA,TB,MT={},OB={},tex,skyRT,ready=false;
 
 // one tileable texture: ripple slopes in RG, foam lace in B, soft noise in A
 function noiseTex(){const n=512,h=new Float32Array(n*n),a=new Float32Array(n*n),b=new Float32Array(n*n);
@@ -26,28 +21,23 @@ function noiseTex(){const n=512,h=new Float32Array(n*n),a=new Float32Array(n*n),
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i/n,y=j/n,k=j*n+i;let s=0,m=.5,t=0,mm=.5;for(let o=0;o<5;o++){s+=fa[o](x,y)*m;m*=.5;t+=(1-abs(fh[o](x,y)*2-1))*mm;mm*=.46}a[k]=s;h[k]=t;
     const X=x+(wx(x,y)-.5)*.09,Y=y+(wy(x,y)-.5)*.09;b[k]=cl(1-min(w1(X,Y)*2.3,1))*.55+cl(1-min(w2(X,Y)*2.2,1))*.30+cl(1-min(w3(X,Y)*1.9,1))*.15}
   const d=new Uint8Array(n*n*4);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,R=j*n+(i+1)%n,U=((j+1)%n)*n+i;d[k*4]=cl(.5-(h[R]-h[k])*7)*255;d[k*4+1]=cl(.5-(h[U]-h[k])*7)*255;d[k*4+2]=cl(b[k]*1.12)*255;d[k*4+3]=cl((a[k]-.48)*1.7+.5)*255}
-  const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,n,n,0,g.RGBA,g.UNSIGNED_BYTE,d);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);const e=g.getExtension('EXT_texture_filter_anisotropic');if(e)g.texParameterf(g.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,8);return t}
+  return STAGE.picture({data:d,width:n,height:n})}
 
 const VS=20;let verts;
 const ME={};let TC;
-function buildMesh(){const ix=new Uint32Array((NU-1)*(NP-1)*6);let k=0;for(let a=0;a<NU-1;a++)for(let b=0;b<NP-1;b++){const i=a*NP+b;ix.set([i,i+1,i+NP,i+1,i+NP+1,i+NP],k);k+=6}nIdx=k;ibo=g.createBuffer();
+function buildMesh(){const ix=new Uint32Array((NU-1)*(NP-1)*6);let k=0;for(let a=0;a<NU-1;a++)for(let b=0;b<NP-1;b++){const i=a*NP+b;ix.set([i,i+1,i+NP,i+1,i+NP+1,i+NP],k);k+=6}const index=new THREE.BufferAttribute(ix,1);
   for(const [name,lo,hi] of [['calm',TC,TB],['breaking',TB,TA]]){const v=new Float32Array(NU*NP*VS);for(let a=0;a<NU;a++)for(let b=0;b<NP;b++){const i=a*NP+b;v.set([US[a],hi.Q[i*2],hi.Q[i*2+1],lo.Q[i*2],lo.Q[i*2+1],hi.nor[i*3],hi.nor[i*3+1],hi.nor[i*3+2],lo.nor[i*3],lo.nor[i*3+1],lo.nor[i*3+2],0,hi.ao[i],hi.tau[i],hi.foam[i],0,lo.ao[i],lo.tau[i],lo.foam[i],TS[b]],i*VS)}
-    const vao=g.createVertexArray(),vbo=g.createBuffer();g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,vbo);g.bufferData(g.ARRAY_BUFFER,v,g.DYNAMIC_DRAW);let off=0;[1,4,3,3,4,4,1].forEach((n,i)=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,g.FLOAT,false,VS*4,off*4);off+=n});g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ibo);if(name=='calm')g.bufferData(g.ELEMENT_ARRAY_BUFFER,ix,g.STATIC_DRAW);g.bindVertexArray(null);ME[name]={v,vao,vbo,lo,hi}}}
+    ME[name]={v,lo,hi,geo:STAGE.packed(v,{aU:1,aP:4,aNA:3,aNB:3,aA:4,aB:4,aR:1},index,{live:1})}}}
 function setDay(d){day=d;const e=d.el*PI/180,a=d.az*PI/180;SUN=[cos(e)*cos(a),sin(e),cos(e)*sin(a)];SUNC=d.sun.map(v=>v*d.I);
   const m=hypot(SUN[1],SUN[2]);for(const T of [TA,TB,TC])shade(T,[[-SUN[2]/m,SUN[1]/m]],0);
-  g.bindVertexArray(null);for(const M of Object.values(ME)){for(let i=0;i<NU*NP;i++){M.v[i*VS+11]=M.hi.th[i]/m;M.v[i*VS+15]=M.lo.th[i]/m}g.bindBuffer(g.ARRAY_BUFFER,M.vbo);g.bufferSubData(g.ARRAY_BUFFER,0,M.v)}
-  const f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,skyTex,0);g.viewport(0,0,2048,1024);g.disable(g.DEPTH_TEST);g.disable(g.BLEND);
-  use(prog.bake,{uSun:SUN,uSunC:SUNC,uHor:d.hor,uZen:d.zen,uLand:d.land,uCov:d.cov,uSeed:d.seed,uKind:d.kind||0});quad();g.bindFramebuffer(g.FRAMEBUFFER,null);g.deleteFramebuffer(f);g.bindTexture(g.TEXTURE_2D,skyTex);g.generateMipmap(g.TEXTURE_2D)}
+  for(const M of Object.values(ME)){for(let i=0;i<NU*NP;i++){M.v[i*VS+11]=M.hi.th[i]/m;M.v[i*VS+15]=M.lo.th[i]/m}M.geo.buf.needsUpdate=true}
+  STAGE.pass(MT.bake,{uSun:SUN,uSunC:SUNC,uHor:d.hor,uZen:d.zen,uLand:d.land,uCov:d.cov,uSeed:d.seed,uKind:d.kind||0},skyRT)}
 
 /* render targets */
 let RT={},W=0,H=0,scale=1,samples=4;try{scale=min(1,max(.45,(+localStorage.getItem('awe-scale')||1)*1.05))}catch(e){}
-function target(w,h,depth){const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.texStorage2D(g.TEXTURE_2D,1,HDR?g.RGBA16F:g.RGBA8,w,h);for(const [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);const f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);return{t,f,w,h}}
-function size(){const dpr=min(devicePixelRatio||1,2),cw=innerWidth,ch=innerHeight,base=min(dpr,sqrt(1150000/(cw*ch))),k=base*scale;W=round(cw*k);H=round(ch*k);cv.width=W;cv.height=H;
-  for(const r of Object.values(RT).flat()){g.deleteTexture(r.t);g.deleteFramebuffer(r.f);r.rb?.forEach(x=>g.deleteRenderbuffer(x))}
-  const main=target(W,H),ms={f:g.createFramebuffer(),rb:[g.createRenderbuffer(),g.createRenderbuffer()],w:W,h:H};g.bindFramebuffer(g.FRAMEBUFFER,ms.f);
-  [[HDR?g.RGBA16F:g.RGBA8,g.COLOR_ATTACHMENT0],[g.DEPTH_COMPONENT24,g.DEPTH_ATTACHMENT]].forEach(([fmt,at],i)=>{g.bindRenderbuffer(g.RENDERBUFFER,ms.rb[i]);g.renderbufferStorageMultisample(g.RENDERBUFFER,samples,fmt,W,H);g.framebufferRenderbuffer(g.FRAMEBUFFER,at,g.RENDERBUFFER,ms.rb[i])});
-  if(g.checkFramebufferStatus(g.FRAMEBUFFER)!=g.FRAMEBUFFER_COMPLETE&&samples){samples=0;RT={main:[main],ms:[ms]};return size()}
-  const bl=[];let w=W,h=H;for(let i=0;i<5;i++){w=max(2,w>>1);h=max(2,h>>1);bl.push(target(w,h))}RT={main:[main],ms:[ms],bl,ray:[target(max(2,W>>2),max(2,H>>2))]}}
+function size(){const dpr=min(devicePixelRatio||1,2),cw=innerWidth,ch=innerHeight,base=min(dpr,sqrt(1150000/(cw*ch))),k=base*scale;W=round(cw*k);H=round(ch*k);STAGE.R.setSize(W,H,false);
+  for(const r of Object.values(RT).flat())r.dispose();const T_=STAGE.target,bl=[];let w=W,h=H;for(let i=0;i<5;i++){w=max(2,w>>1);h=max(2,h>>1);bl.push(T_(w,h))}
+  RT={main:T_(W,H,{depthBuffer:true,resolveDepthBuffer:false,samples:STAGE.HDR&&!STAGE.R.extensions.has('EXT_color_buffer_float')?0:samples}),bl,ray:T_(max(2,W>>2),max(2,H>>2))}}
 
 /* ================= surfing ================= */
 // positions are in the frame of the wave: x runs down the line from the curl, q toward the beach, y up
@@ -373,55 +363,62 @@ function letGo(why){if(!RIG.P.hip||!bd.C||phase=='under')return;const f=frame(S.
 
 /* ================= drawing ================= */
 const persp=(f,a,n,z)=>{const t=1/Math.tan(f*PI/360);return[t/a,0,0,0,0,t,0,0,0,0,(z+n)/(n-z),-1,0,0,2*z*n/(n-z),0]},mul=(a,b)=>{const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
-function foamStep(dt){const f=S.flow||0;SEA.foam(use,{uH:Hw,uMix:form<1?form:hol,uHol:form<1?0:hol*amp},dt,[S.u+xc,get(S.u,S.r).tau+lab],xc,lab,ME[form<1?'calm':'breaking'].vao,nIdx,S.newSea,wake,phase=='wait'?.16:.20+.16*f+.10*cl(abs(S.lean)),phase=='drop'?.62+.34*f:.40);S.newSea=0}
-let bvao,bcount,cloth={};const hex=h=>[1,3,5].map(i=>Math.pow(parseInt((h||'#888888').slice(i,i+2),16)/255,2.2));
-function meshBody(){const m=RIG.mesh();if(bvao){g.deleteVertexArray(bvao[0]);g.deleteBuffer(bvao[1]);g.deleteBuffer(bvao[2])}const va=g.createVertexArray(),b1=g.createBuffer(),b2=g.createBuffer();bvao=[va,b1,b2];g.bindVertexArray(va);g.bindBuffer(g.ARRAY_BUFFER,b1);g.bufferData(g.ARRAY_BUFFER,m.v,g.STATIC_DRAW);let o=0;[3,3,4,4,2,3].forEach((n,i)=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,g.FLOAT,false,m.S*4,o*4);o+=n});g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,b2);g.bufferData(g.ELEMENT_ARRAY_BUFFER,m.i,g.STATIC_DRAW);bcount=m.i.length;g.bindVertexArray(null);
+function foamStep(dt){const f=S.flow||0;SEA.foam({uH:Hw,uMix:form<1?form:hol,uHol:form<1?0:hol*amp},dt,[S.u+xc,get(S.u,S.r).tau+lab],xc,lab,ME[form<1?'calm':'breaking'].geo,S.newSea,wake,phase=='wait'?.16:.20+.16*f+.10*cl(abs(S.lean)),phase=='drop'?.62+.34*f:.40);S.newSea=0}
+let cloth={};const hex=h=>[1,3,5].map(i=>Math.pow(parseInt((h||'#888888').slice(i,i+2),16)/255,2.2));
+function meshBody(){const m=RIG.mesh(),geo=STAGE.packed(m.v,{aP:3,aN:3,aJ:4,aW:4,aM:2,aQ:3},m.i);
+  // under the surface he shows through it, fading with depth
+  OB.sunk=STAGE.mesh(geo,STAGE.material(VBODY,FBODY,{...STAGE.FADE,depthFunc:THREE.GreaterDepth,side:THREE.FrontSide}),3);OB.him=STAGE.mesh(geo,STAGE.material(VBODY,FBODY,{alphaToCoverage:true}),4);
+  SH.scene=new THREE.Scene();SH.scene.matrixWorldAutoUpdate=false;SH.him=STAGE.mesh(geo,STAGE.material(VBODY,FSHD,{colorWrite:false,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:4}),0,SH.scene);
   cloth={uO:[...BODY.colors[5],...['#efe8d8','#a07a50','#efe8d8','#efe8d8'].flatMap(hex)]}}
 // ---- his pictures, and two small views of him from the sun and from straight above, which is where shadows come from
 const SKN={};let SH=null;const SHN=1024;
-async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const x=g.createTexture();g.bindTexture(g.TEXTURE_2D,x);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,i);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);const e=g.getExtension('EXT_texture_filter_anisotropic');if(e)g.texParameterf(g.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,8);SKN[k]=x;ok()};i.onerror=no;i.src='assets/'+u+'?v=12'});
+async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{SKN[k]=STAGE.picture(i);ok()};i.onerror=no;i.src='assets/'+u+'?v=13'});
   await Promise.all([img('uSuit','suit.jpg'),img('uSuitN','suit-n.jpg'),img('uSkin','skin.jpg'),img('uHair','hair.webp')]);BODY.bin=Uint8Array.from(atob(BODY.b),c=>c.charCodeAt(0)).buffer;BODY.b='';
-  const mk=()=>{const x=g.createTexture(),f=g.createFramebuffer();g.bindTexture(g.TEXTURE_2D,x);g.texStorage2D(g.TEXTURE_2D,1,g.DEPTH_COMPONENT24,SHN,SHN);for(const [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE],[g.TEXTURE_COMPARE_FUNC,g.LEQUAL]])g.texParameteri(g.TEXTURE_2D,k,v);g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,x,0);g.drawBuffers([g.NONE]);g.readBuffer(g.NONE);return{x,f}};SH={s:mk(),u:mk()};g.bindFramebuffer(g.FRAMEBUFFER,null)}
+  SH={s:STAGE.shadowMap(SHN),u:STAGE.shadowMap(SHN),eye:STAGE.view()}}
 // a flat view of a box around him, looking along -d
 const ortho=(c,d,w,z)=>{const r=norm(cross(abs(d[1])>.95?[1,0,0]:[0,1,0],d)),u=cross(d,r);return[r[0]/w,u[0]/w,-d[0]/z,0,r[1]/w,u[1]/w,-d[1]/z,0,r[2]/w,u[2]/w,-d[2]/z,0,-dot(r,c)/w,-dot(u,c)/w,dot(d,c)/z,1]};
-function castHim(){const o=SH.o={uSh:SH.s.x,uUp:SH.u.x},c=bd.C?add(bd.hip||bd.C,bd.N,.0):[0,-999,0];o.uSM=ortho(c,SUN,1.45,6);o.uUM=ortho(c,[0,1,0],1.45,3);if(!rm())return o;g.viewport(0,0,SHN,SHN);g.disable(g.BLEND);g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.depthMask(true);g.enable(g.POLYGON_OFFSET_FILL);g.polygonOffset(2,4);g.bindVertexArray(bvao[0]);
-  for(const [f,m] of [[SH.s.f,o.uSM],[SH.u.f,o.uUM]]){g.bindFramebuffer(g.FRAMEBUFFER,f);g.clear(g.DEPTH_BUFFER_BIT);use(prog.shd,{uVP:m,uB:RIG.mats,uSw:bd.sw||[0,0,0],uHair:SKN.uHair});g.drawElements(g.TRIANGLES,bcount,g.UNSIGNED_SHORT,0)}
-  g.disable(g.POLYGON_OFFSET_FILL);return o}
-let pbo,pvao,dbo,dvao,rbo,rvao;const NPART=1500;
-function buffers(){empty=g.createVertexArray();const mk=(d,at)=>{const v=g.createVertexArray(),b=g.createBuffer();g.bindVertexArray(v);g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,d,g.DYNAMIC_DRAW);let o=0;const st=at.reduce((a,b)=>a+b)*4;at.forEach((n,i)=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,g.FLOAT,false,st,o);o+=n*4});return[v,b]};
-  [pvao,pbo]=mk(new Float32Array(NPART*8).map(random),[4,4]);[dvao,dbo]=mk(new Float32Array(900*8),[4,4]);[rvao,rbo]=mk(new Float32Array(200*6),[4,2])}
+function castHim(){const o=SH.o={uSh:SH.s.depthTexture,uUp:SH.u.depthTexture},c=bd.C?add(bd.hip||bd.C,bd.N,.0):[0,-999,0];o.uSM=ortho(c,SUN,1.45,6);o.uUM=ortho(c,[0,1,0],1.45,3);if(!rm())return o;STAGE.set(SH.him.material,{uB:RIG.mats,uSw:bd.sw||[0,0,0],uHair:SKN.uHair});
+  for(const [t,m] of [[SH.s,o.uSM],[SH.u,o.uUM]]){STAGE.look(m,I4,SH.eye);STAGE.render(SH.scene,SH.eye,t)}return o}
+const I4=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+const NPART=1300,NDROP=1400;
+function buildScene(){const M=STAGE.material,F=STAGE.FADE,far={depthWrite:false};
+  for(const [k,f] of [['bake',FSKYBAKE],['down',FDOWN],['rays',FRAYS],['post',FPOST]])MT[k]=M(VQ,f,{depthTest:false,depthWrite:false});MT.up=M(VQ,FUP,STAGE.GLOW);
+  OB.wave=STAGE.mesh(ME.calm.geo,M(VWAVE,FWAVE,{side:THREE.BackSide}),0);OB.sky=STAGE.mesh(STAGE.tri,M(VQ,FSKY,far),5);OB.deep=STAGE.mesh(STAGE.tri,M(VQ,FUNDER,{depthTest:false,depthWrite:false}),-1);
+  OB.rib=STAGE.mesh(STAGE.strip(new Float32Array(200*6),{aS:4,aD:2},100),M(VRIB,FRIB,F),6);const at=SPRAY.atlas(),part=(d,live,o)=>{const m=M(VPART,FPART,F);STAGE.set(m,{uAt:at,uKind:live});return STAGE.mesh(SPRAY.quad(d,live),m,o)};
+  OB.mist=part(new Float32Array(NPART*12).map(random),0,8);OB.mist.geometry.instanceCount=NPART;OB.drop=part(new Float32Array(NDROP*12),1,9);
+  SPRAY.layers(ME);OB.foam=STAGE.mesh(ME.calm.foam,M(VSHELL,FSHELL,{alphaToCoverage:true}),4.5)}
 function draw(dt){
   const a=W/H,vf=a<1?cam.f:cam.f*lerp(1,.92,cl(a-1.4)),b=basis(cam.p,cam.l,cam.roll),e=cam.p,near=.12,far=6000,Pm=persp(vf,a,near,far),V=[b.r[0],b.u[0],b.b[0],0,b.r[1],b.u[1],b.b[1],0,b.r[2],b.u[2],b.b[2],0,-dot(b.r,e),-dot(b.u,e),-dot(b.b,e),1],VP=mul(Pm,V),C3=[...b.r,...b.u,...b.b],ty=Math.tan(vf*PI/360),tan=[ty*a,ty];
-  const com={uSky:skyTex,uTex:tex,uSun:SUN,uSunC:SUNC,uHor:day.hor,uZen:day.zen,uEye:e,uVP:VP,uT:T,uH:Hw,uHol:form<1?0:hol,uMix:form<1?form:hol,uForm:sm(.3,1,form),uAmp:amp,uXc:xc%1024,uLab:lab%1024,uCam:C3,uTan:tan,uAbs:day.abs,uSca:day.sca,uBody:day.body};
+  const com={uSky:skyRT.texture,uTex:tex,uSun:SUN,uSunC:SUNC,uHor:day.hor,uZen:day.zen,uEye:e,uT:T,uH:Hw,uHol:form<1?0:hol,uMix:form<1?form:hol,uForm:sm(.3,1,form),uAmp:amp,uXc:xc%1024,uLab:lab%1024,uCam:C3,uTan:tan,uAbs:day.abs,uSca:day.sca,uBody:day.body};
   const under=phase=='under'&&tPhase>TUMBLE;SEA.run(T);
   if(!under)foamStep(dt);Object.assign(com,{uSea:SEA.tex,uFm:SEA.foamTex,uFo:SEA.off(xc,lab)});
   Object.assign(com,castHim());
-  g.bindFramebuffer(g.FRAMEBUFFER,RT.ms[0].f);g.viewport(0,0,W,H);g.clearColor(0,0,0,1);g.depthMask(true);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.disable(g.BLEND);
-  if(under){g.disable(g.DEPTH_TEST);use(prog.under,{...com,uA:sm(.1,2.4,tPhase-TUMBLE),uAsp:a,uKind:SP().land,uTn:.72});quad();
+  const show=o=>{for(const k in OB)OB[k].visible=o.includes(k)};
+  if(under){show(['deep']);DOLPHIN.hide();STAGE.set(OB.deep.material,{...com,uA:sm(.1,2.4,tPhase-TUMBLE),uAsp:a,uKind:SP().land,uTn:.72});
     const uA=sm(.1,2.4,tPhase-TUMBLE),rl=(1-uA)**2*2.4*sin(T*.9)+.12*sin(T*.4),c=cos(rl),q=sin(rl),Pu=persp(2*Math.atan(.72)*180/PI,a,.2,60),Vu=[c,-q,0,0,q,c,0,0,0,0,1,0,0,0,0,1],wt=day.abs.map((v,i)=>(day.zen[i]*.5+SUNC[i]*.13)*exp(-v*5)*.62);
-    g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);LIFE.below(SP().land,tPhase-TUMBLE,wv.dolph,{uVP:mul(Pu,Vu),uEye:[0,0,0],uSun:norm([.25,1,.35]),uT:T,uTex:tex,uLit:SUNC.map((v,i)=>v*.70*exp(-day.abs[i]*1.2)),uAmb:day.zen.map((v,i)=>(v*.55+day.hor[i]*.25)*exp(-day.abs[i]*.8)),uAbs:day.abs,uDen:.085,uCau:.9,uFog:wt,uGhost:0});g.disable(g.DEPTH_TEST)}
+    STAGE.look(Pu,Vu);LIFE.below(SP().land,tPhase-TUMBLE,wv.dolph,{uEye:[0,0,0],uSun:norm([.25,1,.35]),uT:T,uTex:tex,uLit:SUNC.map((v,i)=>v*.70*exp(-day.abs[i]*1.2)),uAmb:day.zen.map((v,i)=>(v*.55+day.hor[i]*.25)*exp(-day.abs[i]*.8)),uAbs:day.abs,uDen:.085,uCau:.9,uFog:wt,uGhost:0})}
   else{
-    g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);use(prog.wave,com);g.enable(g.CULL_FACE);g.cullFace(g.FRONT);g.bindVertexArray(ME[form<1?'calm':'breaking'].vao);g.drawElements(g.TRIANGLES,nIdx,g.UNSIGNED_INT,0);g.disable(g.CULL_FACE);
+    const ob=['wave','sky','mist','foam'];LIFE.hide();STAGE.look(Pm,V);OB.wave.geometry=ME[form<1?'calm':'breaking'].geo;STAGE.set(OB.wave.material,com);OB.foam.geometry=ME[form<1?'calm':'breaking'].foam;STAGE.set(OB.foam.material,com);if(form<.25)ob.pop();STAGE.set(OB.sky.material,com);
     // light reaching the surfer: tinted by however much wave stands between him and the sun
     const lp=get(S.u,S.r),tk=lp.th*.8,lit=SUNC.map((c,i)=>c*lerp(exp(-day.abs[i]*tk*1.2)*(i==0?.55:.8),1,exp(-tk*1.5))*.9),amb=[0,1,2].map(i=>(day.zen[i]*.75+day.hor[i]*.45)*(.35+.65*lp.ao)),bnc=[0,1,2].map(i=>day.sca[i]*.32*SUNC[i]*.8+day.body[i]*.8);
     dolphins(com,lit,amb,bnc);
-    if(rm()){const wt=phase=='title'||phase=='wait',bu={...com,...cloth,...SKN,uSw:bd.sw||[0,0,0],uB:RIG.mats,uC:bd.C,uF:bd.F,uNn:bd.N,uRr:bd.R,uLit:lit,uAmb:amb,uBnc:bnc,uWet:phase=='title'?.55:1,uWp:wt&&man?man.pos:[0,-999,0],uWn:wt&&man?man.n:[0,1,0],uBelow:0};g.bindVertexArray(bvao[0]);
-      // what is under the surface shows through it, fading with depth
-      if(wt){g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);g.depthFunc(g.GREATER);g.enable(g.CULL_FACE);g.cullFace(g.BACK);use(prog.body,{...bu,uBelow:1});g.drawElements(g.TRIANGLES,bcount,g.UNSIGNED_SHORT,0);g.disable(g.CULL_FACE);g.depthFunc(g.LEQUAL);g.depthMask(true);g.disable(g.BLEND)}
-      g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);use(prog.body,bu);g.drawElements(g.TRIANGLES,bcount,g.UNSIGNED_SHORT,0);g.disable(g.SAMPLE_ALPHA_TO_COVERAGE)}
-    use(prog.sky,com);quad();
-    g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);
+    if(rm()){const wt=phase=='title'||phase=='wait',bu={...com,...cloth,...SKN,uSw:bd.sw||[0,0,0],uB:RIG.mats,uC:bd.C,uF:bd.F,uNn:bd.N,uRr:bd.R,uLit:lit,uAmb:amb,uBnc:bnc,uWet:phase=='title'?.55:1,uWp:wt&&man?man.pos:[0,-999,0],uWn:wt&&man?man.n:[0,1,0],uBelow:0};ob.push('him');STAGE.set(OB.him.material,bu);
+      if(wt){ob.push('sunk');STAGE.set(OB.sunk.material,{...bu,uBelow:1})}}
     const pl=SUNC.map(v=>v*.55);
-    if(wake.length>3){const d=[];let L=null;for(let i=0;i<wake.length;i++){const w=wake[i],age=1-i/(wake.length-1),u=w.x-xc,r=rowAt(u,w.l-lab);const ts=TS[floor(r)];if(ts<15.1)continue;const fr=frame(u,cl(r,1,NP-3)),nx=wake[min(i+1,wake.length-1)],pv=wake[max(0,i-1)],du=nx.x-pv.x,dl=pv.l-nx.l;const m=hypot(du,dl)+.001,wd=.10+age*.42,sx=-dl/m,su=du/m;for(const s of [-1,1]){const p=add(add(add(fr.pos,fr.tx,s*wd*sx),fr.up,s*wd*su),fr.n,.035);d.push(...p,s,w.l,max(age,sm(17.4,15.1,ts)))}}
-      g.bindVertexArray(rvao);g.bindBuffer(g.ARRAY_BUFFER,rbo);g.bufferSubData(g.ARRAY_BUFFER,0,new Float32Array(d));use(prog.rib,{...com,uAl:phase=='wait'?.30:.16+.30*(S.flow||0)+.30*(S.load||0),uLit:lit.map(v=>v*(1+1.5*(S.kick||0)))});g.drawArrays(g.TRIANGLE_STRIP,0,d.length/6)}
-    const px=H/ty;use(prog.part,{...com,uVp:vp,uPx:px,uKind:0,uMe:add(P_me(),[0,.6,0]),uLit:pl,uCurl:phase=='wait'||phase=='title'?0:curlOn});g.bindVertexArray(pvao);g.drawArrays(g.POINTS,0,NPART);
-    if(drops.length){const d=new Float32Array(min(900,drops.length)*8);drops.slice(-900).forEach((p,i)=>d.set([...p.p,(p.s<.10?p.s*.36:p.s*(.5+p.t/p.l)),p.a*(1-p.t/p.l),p.q,0,0],i*8));g.bindVertexArray(dvao);g.bindBuffer(g.ARRAY_BUFFER,dbo);g.bufferSubData(g.ARRAY_BUFFER,0,d);use(prog.part,{...com,uPx:px,uKind:1,uLit:lit,uCurl:1});g.drawArrays(g.POINTS,0,d.length/8)}
-    g.depthMask(true);g.disable(g.BLEND)}
-  g.bindFramebuffer(g.READ_FRAMEBUFFER,RT.ms[0].f);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,RT.main[0].f);g.blitFramebuffer(0,0,W,H,0,0,W,H,g.COLOR_BUFFER_BIT,g.NEAREST);g.disable(g.DEPTH_TEST);
-  let src=RT.main[0];RT.bl.forEach((t,i)=>{g.bindFramebuffer(g.FRAMEBUFFER,t.f);g.viewport(0,0,t.w,t.h);use(prog.down,{uSrc:src.t,uPx:[1/src.w,1/src.h],uFirst:i?0:1});quad();src=t});
-  const sp=project(VP,add(e,SUN,1000)),R=RT.ray[0],vis=sp[2]>0?cl(1.5-max(abs(sp[0]),abs(sp[1]))*.55):0;g.bindFramebuffer(g.FRAMEBUFFER,R.f);g.viewport(0,0,R.w,R.h);use(prog.rays,{uSrc:RT.bl[2].t,uS:[sp[0]*.5+.5,sp[1]*.5+.5],uK:under?0:vis*(.09+.10*S.tube)});quad();
-  g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE);for(let i=RT.bl.length-1;i>0;i--){const t=RT.bl[i-1],s=RT.bl[i];g.bindFramebuffer(g.FRAMEBUFFER,t.f);g.viewport(0,0,t.w,t.h);use(prog.up,{uSrc:s.t,uPx:[1/s.w,1/s.h],uK:.9});quad()}g.disable(g.BLEND);
-  g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,W,H);use(prog.post,{uSrc:RT.main[0].t,uBl:RT.bl[0].t,uRay:R.t,uTex:tex,uR:[W,H],uExp:expo*day.exp,uWet:wetLens,uT:T%100,uFade:1-fade,uSpd:calm?0:cl((S.v-8)/14)*(phase=='drop'?1:0),uWarm:day.warm});quad()}
+    if(wake.length>3){const d=[];for(let i=0;i<wake.length;i++){const w=wake[i],age=1-i/(wake.length-1),u=w.x-xc,r=rowAt(u,w.l-lab);const ts=TS[floor(r)];if(ts<15.1)continue;const fr=frame(u,cl(r,1,NP-3)),nx=wake[min(i+1,wake.length-1)],pv=wake[max(0,i-1)],du=nx.x-pv.x,dl=pv.l-nx.l;const m=hypot(du,dl)+.001,wd=.10+age*.42,sx=-dl/m,su=du/m;for(const s of [-1,1]){const p=add(add(add(fr.pos,fr.tx,s*wd*sx),fr.up,s*wd*su),fr.n,.035);d.push(...p,s,w.l,max(age,sm(17.4,15.1,ts)))}}
+      if(d.length>12){ob.push('rib');const q=OB.rib.geometry;q.buf.array.set(d.slice(0,1200));q.pairs(min(100,d.length/12));STAGE.set(OB.rib.material,{...com,uAl:phase=='wait'?.30:.16+.30*(S.flow||0)+.30*(S.load||0),uLit:lit.map(v=>v*(1+1.5*(S.kick||0)))});}}
+    const px=H/ty;STAGE.set(OB.mist.material,{...com,uVp:vp,uPx:px,uKind:0,uMe:add(P_me(),[0,.6,0]),uLit:pl,uCurl:phase=='wait'||phase=='title'?0:curlOn});
+    if(drops.length){ob.push('drop');const q=OB.drop.geometry,d=q.buf.array,n=min(NDROP,drops.length),L=drops.length-n;
+      // small bits are thrown water, big soft ones are mist
+      for(let i=0;i<n;i++){const p=drops[L+i],o=i*12,g=p.t/p.l,mist=p.s>=.10,lone=!mist&&p.q%1<.4;d[o]=p.p[0];d[o+1]=p.p[1];d[o+2]=p.p[2];d[o+3]=mist?p.s*(.55+g):lone?.05+p.s*1.6:(.06+p.s*3.0)*(.6+1.5*g);d[o+4]=p.v[0];d[o+5]=p.v[1];d[o+6]=p.v[2];d[o+7]=p.q;d[o+8]=mist?p.a*1.3:min(1,p.a*1.25)*(1-g*g);d[o+9]=g;d[o+10]=mist?.75:.12;d[o+11]=mist||lone?8+floor(p.q*5%4):floor(p.q*7%8)}
+      q.buf.needsUpdate=true;q.instanceCount=n;STAGE.set(OB.drop.material,{...com,uPx:px,uKind:1,uLit:lit,uCurl:1});}
+    show(ob)}
+  STAGE.render(STAGE.scene,STAGE.cam,RT.main);
+  // glow: halve the picture five times, then add it back up
+  let src=RT.main;RT.bl.forEach((t,i)=>{STAGE.pass(MT.down,{uSrc:src.texture,uPx:[1/src.width,1/src.height],uFirst:i?0:1},t);src=t});
+  const sp=project(VP,add(e,SUN,1000)),vis=sp[2]>0?cl(1.5-max(abs(sp[0]),abs(sp[1]))*.55):0;STAGE.pass(MT.rays,{uSrc:RT.bl[2].texture,uS:[sp[0]*.5+.5,sp[1]*.5+.5],uK:under?0:vis*(.09+.10*S.tube)},RT.ray);
+  for(let i=RT.bl.length-1;i>0;i--){const s=RT.bl[i];STAGE.pass(MT.up,{uSrc:s.texture,uPx:[1/s.width,1/s.height],uK:.9},RT.bl[i-1])}
+  STAGE.pass(MT.post,{uSrc:RT.main.texture,uBl:RT.bl[0].texture,uRay:RT.ray.texture,uTex:tex,uR:[W,H],uExp:expo*day.exp,uWet:wetLens,uT:T%100,uFade:1-fade,uSpd:calm?0:cl((S.v-8)/14)*(phase=='drop'?1:0),uWarm:day.warm})}
 const P_me=()=>phase=='drop'&&bd.C?bd.C:[0,-999,0],rm=()=>!(eyes==2)&&bd.C,project=(m,p)=>{const w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return[(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w,(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w,w]};
 
 /* ---- company ---- */
@@ -433,11 +430,7 @@ let podL=[];function podStep(dt){if(!wv.dolph||phase!='drop'&&phase!='over'||S.t
   podL=DOLPHIN.pod({su:max(S.u,1.2),Hw,t:S.t,vp,c0,frame,rowFor,near},dt||0,(kind,p,F,n,sp,len)=>{
     if(kind=='breath'){for(let i=0;i<16;i++)drops.push({p:add(p,[rnd(-.03,.03),0,rnd(-.03,.03)]),v:add(add([rnd(-.5,.5),rnd(1.2,3.2),rnd(-.5,.5)],n,rnd(.5,1.4)),F,-.6),s:rnd(.05,.20),a:rnd(.10,.26),t:0,l:rnd(.35,.8),q:random()*60});return}
     const big=kind=='in',N_=big?120:60,at=add(p,F,len*(big?.34:.18));for(let i=0;i<N_;i++){const a=rnd(0,6.283),k=rnd(.3,1),side=add([Math.cos(a)*k,0,Math.sin(a)*k],n,0),up_=big?rnd(1.2,4.6):rnd(.6,3.2);drops.push({p:add(add(at,F,rnd(-.55,.35)),side,.16),v:add(add(side.map(x=>x*(big?2.1:1.2)),n,up_),F,big?rnd(-.5,1.6):rnd(.2,2.4)),s:rnd(.015,.085)*(i%9?1:4),a:i%9?rnd(.35,.85):.16,t:0,l:rnd(.4,1.05),q:random()*60})}})}
-function dolphins(com,lit,amb,bnc){const L=podL;if(!L.length)return;
-  const u={...com,uLit:lit,uAmb:amb,uBnc:bnc,uDen:0,uCau:0,uFog:day.body.map((v,i)=>v*.9),uGhost:1};
-  // the part under water shows as a dark shape in the wave
-  g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);g.depthFunc(g.GREATER);g.enable(g.CULL_FACE);g.cullFace(DCULL);DOLPHIN.draw(L,u);g.disable(g.CULL_FACE);g.depthMask(true);g.depthFunc(g.LEQUAL);g.disable(g.BLEND);DOLPHIN.draw(L,{...u,uGhost:0})}
-const DCULL=1029;
+function dolphins(com,lit,amb,bnc){DOLPHIN.draw(podL,{...com,uLit:lit,uAmb:amb,uBnc:bnc,uDen:0,uCau:0,uFog:day.body.map((v,i)=>v*.9)},1)}
 
 /* ================= sound ================= */
 let ac,A={},mute=0;const SR=32000,PCM={};
@@ -669,24 +662,22 @@ function tick(now){requestAnimationFrame(tick);if(role=='board')return;if(!aweso
 function advance(dt){
   // time stretches inside the barrel
   slow=damp(slow,phase=='drop'?lerp(1,.58,S.tube):1,3,dt);const run=dt*slow,n=Math.max(1,Math.ceil(run*110));for(let i=0;i<n;i++)step(run/n);
-  for(const p of drops){p.t+=dt*slow;const h=dt*slow;p.v[1]-=7*h;p.v=p.v.map(v=>v*(1-1.1*h));p.p=add(p.p,p.v,h);if(p.sea){if(phase!='title')p.p[2]+=c0*h;p.p[0]-=(phase=='wait'?S.pv||0:vp)*h}else p.p[0]-=vp*.35*h}for(let i=drops.length;i--;)if(drops[i].t>drops[i].l)drops.splice(i,1);if(drops.length>900)drops.splice(0,drops.length-900);
+  for(const p of drops){p.t+=dt*slow;const h=dt*slow;p.v[1]-=7*h;p.v=p.v.map(v=>v*(1-1.1*h));p.p=add(p.p,p.v,h);if(p.sea){if(phase!='title')p.p[2]+=c0*h;p.p[0]-=(phase=='wait'?S.pv||0:vp)*h}else p.p[0]-=vp*.35*h}for(let i=drops.length;i--;)if(drops[i].t>drops[i].l)drops.splice(i,1);if(drops.length>1400)drops.splice(0,drops.length-1400);
   if(trans){trans+=dt;if(trans<.40)fade=max(fade,sm(0,.35,trans));else if(!fresh_){fresh_=1;fade=1;next()}if(trans>.48){fade=sm(1.25,.48,trans);if(trans>1.25){trans=0;fade=0}}}
   if(phase=='under'&&!trans)fade=sm(.20,.02,abs(tPhase-TUMBLE));
   wetLens=damp(wetLens,0,phase=='wait'?1.2:1,dt);awe=damp(awe,phase=='drop'?min(1,.35+.65*S.tube+.3*(S.flow||0)):phase=='over'?.8*sm(4.5,0,tPhase)+.2:phase=='wait'?.15+.3*sm(60,5,S.label-lab):.2,.9,dt);
   expo=damp(expo,1+.22*S.tube,1.6,dt);SEA.run(T);camera(dt);pose(dt);podStep(dt);if(!awesome.nodraw)draw(dt);else if((awesome.nf=(awesome.nf||0)+1)%4==0)foamStep(dt*4);words();guide();pumps();widget();mix(dt)}
 async function boot(){
-  if(!g){$('load').textContent='This needs a browser with WebGL 2.';return}
-  try{HDR=!!(g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float'));g.getExtension('OES_texture_float_linear');
-    const pause=()=>new Promise(r=>setTimeout(r,20));buffers();await pause();
-    for(const [k,v,f] of [['bake',VQ,FSKYBAKE],['sky',VQ,FSKY],['wave',VWAVE,FWAVE],['body',VBODY,FBODY],['shd',VBODY,FSHD],['fade',VQ,FFADE],['lay',VLAY,FLAY],['wk',VWK,FWK],['part',VPART,FPART],['rib',VRIB,FRIB],['under',VQ,FUNDER],['down',VQ,FDOWN],['up',VQ,FUP],['rays',VQ,FRAYS],['post',VQ,FPOST]]){prog[k]=program(v,f);await pause()}
+  try{STAGE.init(cv)}catch(e){$('load').textContent='This needs a browser with WebGL 2.';return}
+  try{const pause=()=>new Promise(r=>setTimeout(r,20));
     tex=noiseTex();await pause();TA=table(KA);await pause();TB=table(KB);await pause();TC=table(KC);await pause();buildMesh();
-    skyTex=g.createTexture();g.bindTexture(g.TEXTURE_2D,skyTex);g.texStorage2D(g.TEXTURE_2D,8,HDR?g.RGBA16F:g.RGBA8,2048,1024);for(const [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.REPEAT],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);
-    SEA.init(g,HDR,prog,empty);LIFE.init(g,program,use);DOLPHIN.init(g,program,use);SEA.run(0);await loadSurfer();meshBody();light(0);size();let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(size,120)});showSpot();startSet();makeSound();await pause();
+    skyRT=STAGE.target(2048,1024,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,wrapS:THREE.RepeatWrapping});buildScene();
+    SEA.init();LIFE.init();DOLPHIN.init();SEA.run(0);await loadSurfer();meshBody();await STAGE.warm();light(0);size();let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(size,120)});showSpot();startSet();makeSound();await pause();
     // draw one of everything now so nothing has to be prepared mid-wave
     phase='drop';camera(0);pose(0);for(let i=0;i<6;i++)wake.push({x:S.u+xc-i,l:S.label+i*.1,w:.1});drops.push({p:[0,1,0],v:[0,0,0],s:.1,a:.1,t:0,l:1,q:1});draw(0);phase='under';tPhase=1;draw(0);drops.length=0;for(const k in PW)PW[k]=k=='sit'?1:0;bd={};startSet();await pause();
     phase='title';ready=true;$('load').hidden=true;$('go').hidden=$('tv').hidden=false;requestAnimationFrame(tick)
   }catch(e){console.error(e);$('load').textContent='Your graphics chip could not start the water. Try another browser.'}}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;$('load').hidden=false;$('load').textContent='The graphics were interrupted. Reload to paddle back out.';$('title').hidden=false;$('title').classList.remove('gone');$('go').hidden=true});
-const awesome=window.awe={eye:0,TL,onTilt,flatten,tiltNow,get role(){return role},get inpNow(){return[inp.x,inp.y,inp.down]},get bd(){return bd},RIG,SEA,wet:p=>wetAt(p[0],p[1],-p[2],.01),camok(){const p=cam.p,f=frame(S.u,S.r),a=add(f.pos,f.n,1);secs.clear();return{wet:wetAt(p[0],p[1],-p[2],.02),hid:clear_(a,p)<.99,d:hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])}},poseOf,steer,probe(){const f=new Float32Array(W*H*4);g.bindFramebuffer(g.FRAMEBUFFER,RT.main[0].f);g.readPixels(0,0,W,H,g.RGBA,g.FLOAT,f);let bad=0,dark=0,x0=W,x1=0,y0=H,y1=0;for(let i=0;i<f.length;i+=4){const s=f[i]+f[i+1]+f[i+2],b=!isFinite(s)||s<-.01||s>3e4,k=s<.012;if(b)bad++;if(k)dark++;if(b||k){const x=(i/4)%W,y=(i/4/W)|0;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}}g.bindFramebuffer(g.FRAMEBUFFER,null);return{bad,dark,box:bad+dark?[x0,y0,x1,y1]:0,W,H}},drops,next,wipe,wake,big:v=>big=v,set ahead(v){AHEAD=v},set mode(v){STEER=v},get mode(){return STEER},SPOTS,setSpot,again,menu,pass,lineup,start:go_,get lined(){return lined},get done(){return S.done},dolph:v=>{awesomeDolph=v;wv.dolph=v},get spot(){return spot},steerIn,get wv(){return wv},get ride(){return ride},freeze:0,lock:0,S,inp,cam,step,advance,begin,setDay,DAYS,get,startSet,catchIt,get st(){return{phase,tPhase,hol,vp,Hw,amp,lab,xc,T,fade}},set:(o)=>{if('hol'in o)hol=o.hol;if('Hw'in o)Hw=o.Hw;if('phase'in o)phase=o.phase;if('eyes'in o)eyes=o.eyes;if('tPhase'in o)tPhase=o.tPhase}};
+const awesome=window.awe={eye:0,TL,onTilt,flatten,tiltNow,get role(){return role},get inpNow(){return[inp.x,inp.y,inp.down]},get bd(){return bd},RIG,SEA,wet:p=>wetAt(p[0],p[1],-p[2],.01),camok(){const p=cam.p,f=frame(S.u,S.r),a=add(f.pos,f.n,1);secs.clear();return{wet:wetAt(p[0],p[1],-p[2],.02),hid:clear_(a,p)<.99,d:hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])}},poseOf,steer,probe(){const q=new Uint16Array(W*H*4);STAGE.R.readRenderTargetPixels(RT.main,0,0,W,H,q);const f=Float32Array.from(q,THREE.DataUtils.fromHalfFloat);let bad=0,dark=0,x0=W,x1=0,y0=H,y1=0;for(let i=0;i<f.length;i+=4){const s=f[i]+f[i+1]+f[i+2],b=!isFinite(s)||s<-.01||s>3e4,k=s<.012;if(b)bad++;if(k)dark++;if(b||k){const x=(i/4)%W,y=(i/4/W)|0;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}}return{bad,dark,box:bad+dark?[x0,y0,x1,y1]:0,W,H}},drops,next,wipe,wake,big:v=>big=v,set ahead(v){AHEAD=v},set mode(v){STEER=v},get mode(){return STEER},SPOTS,setSpot,again,menu,pass,lineup,start:go_,get lined(){return lined},get done(){return S.done},dolph:v=>{awesomeDolph=v;wv.dolph=v},get spot(){return spot},steerIn,get wv(){return wv},get ride(){return ride},freeze:0,lock:0,S,inp,cam,step,advance,begin,setDay,DAYS,get,startSet,catchIt,get st(){return{phase,tPhase,hol,vp,Hw,amp,lab,xc,T,fade}},set:(o)=>{if('hol'in o)hol=o.hol;if('Hw'in o)Hw=o.Hw;if('phase'in o)phase=o.phase;if('eyes'in o)eyes=o.eyes;if('tPhase'in o)tPhase=o.tPhase}};
 boot();
 }

@@ -4,7 +4,7 @@ Play it: https://willmoik.github.io/inside-the-wave/
 
 A browser surf sim. Float in the lineup, paddle into a set wave, and ride inside the barrel with the sun coming through the water.
 
-It runs on WebGL 2 with no build step and no framework.
+It runs on three.js (WebGL 2) with no build step.
 
 ## Play
 
@@ -46,7 +46,9 @@ Then open `http://localhost:8000`. Phones only share tilt over HTTPS, so test th
 
 - `index.html`, `css/style.css`: the page and its overlays
 - `js/wave.js`: the shape of the wave, and how much water the light passes through
-- `js/shaders.js`: water, sky, surfer, spray and post-processing
+- `js/stage.js`: the three.js renderer, scene, camera, materials and passes
+- `js/shaders.js`: water, sky, wake and post-processing
+- `js/spray.js`: torn-water spray, layered whitewater and the ragged lip
 - `js/mocap.js`: captured movement, fitted to a board
 - `js/dolphin.js`: dolphins: body, swimming and leaps
 - `js/surfer.js`: the surfer: body, hair and skeleton, packed
@@ -54,7 +56,7 @@ Then open `http://localhost:8000`. Phones only share tilt over HTTPS, so test th
 - `js/body.js`: moves the skeleton, solves the limbs, ragdoll, and the board's shape
 - `js/sea.js`: wind swell (FFT) and the foam map
 - `js/game.js`: physics, camera, sound, controls, tilt and the TV link
-- `vendor/`: PeerJS and qrcode-generator, both MIT licensed
+- `vendor/`: three.js (only the parts used), PeerJS and qrcode-generator, all MIT licensed
 - `window.awe` holds debugging hooks
 
 Hosted with GitHub Pages from the root of `main`.

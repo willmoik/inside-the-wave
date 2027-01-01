@@ -147,27 +147,6 @@ void main(){
   float hz=1.-exp(-pow(D/1100.,1.35));vec3 hd=-V;hd.y=max(hd.y,.012);c=mix(c,sky(hd,3.),hz);
   o=vec4(ok(c,uBody),1.);}`;
 
-// spray, mist and boil: positions come from the seed and the clock
-const VPART=HEAD+`layout(location=0)in vec4 aS;layout(location=1)in vec4 aD;uniform mat4 uVP;uniform vec3 uEye;uniform vec3 uMe;uniform float uH,uT,uHol,uVp,uPx,uKind,uAmp,uCurl;out vec4 C;out float Q,Zs;
-void main(){vec3 p;float a,s;Q=aS.w*61.;
- Zs=1.;if(uKind>.5){p=aS.xyz;s=aS.w;Zs=s;a=aD.x;Q=aD.y;C=vec4(1.,1.,1.,a);}
- else{float k=aD.x,life=mix(1.1,2.6,aS.z);float ag=fract(uT/life+aS.w),t=ag*life;float g=aS.x,h=aS.y;
-  if(k<.34){ // the lip exploding on the flats
-    float u=-2.05-pow(g,1.6)*6.;p=vec3(u*uH-uVp*t*.55,0.,-(1.35+.5*h)*uH);p.y=.1+t*(2.6+5.2*aD.y*uH/3.6)-4.9*t*t*.8;p.z-=(aD.z-.3)*3.2*t;p.x+=(aD.w-.5)*3.*t;s=.35+1.5*ag;a=.40*(1.-ag)*smoothstep(0.,.08,ag)*uHol;}
-  else if(k<.56){ // offshore wind peeling mist off the crest
-    float u=mix(-4.,3.2,g);p=vec3(u*uH-uVp*t*.25,uH*(1.02+.02*h)+t*(1.3+1.6*aD.y)-t*t*.7,.1*uH+t*(3.5+4.*aD.z));s=.3+1.9*ag;a=.13*(1.-ag)*smoothstep(0.,.1,ag)*smoothstep(3.4,.5,u);}
-  else if(k<.88){ // whitewater boil behind the curl
-    float so=1.-uHol,u=mix(-6.2,-1.2,so)-g*g*22.;float mh=mix(.78,.3,clamp((-u-5.)/18.,0.,1.));p=vec3(u*uH,uH*mh*(.25+.85*h)+sin(ag*3.14)*uH*.16,-(1.5*(1.-h*.75)+.5*aD.z)*uH);s=uH*(.26+.28*aD.y);a=.5*sin(ag*3.14)*smoothstep(26.,8.,-u);}
-  else{ // breath of the barrel, drifting out past you
-    p=vec3((-5.6+4.6*ag*aD.y)*uH,uH*(.25+.5*h),-(.15+.8*aD.z)*uH);s=.5+1.6*ag;a=.085*(1.-ag)*smoothstep(0.,.2,ag)*uHol*smoothstep(3.,9.,length(p-uEye));}
-  p.y*=mix(.4,1.,uAmp);vec3 sg=uMe-uEye;float sk=clamp(dot(p-uEye,sg)/dot(sg,sg),0.,1.05);a*=mix(1.,smoothstep(.5,2.6,length(p-uEye-sg*sk)-s*.35),step(-500.,uMe.y));C=vec4(1.,1.,1.,a*uCurl);}
- vec3 e=p-uEye;float D=length(e);C.a*=smoothstep(.5,2.6,D);gl_Position=uVP*vec4(p,1.);gl_PointSize=min(uPx*s/max(gl_Position.w,.1),420.);
- C.rgb=normalize(e);}`;
-const FPART=HEAD+SKYFN+`in vec4 C;in float Q,Zs;out vec4 o;uniform sampler2D uTex;uniform float uT;uniform vec3 uLit;
-void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;float n=texture(uTex,gl_PointCoord*.23+vec2(Q*.37,Q*.71)).a,n2=texture(uTex,gl_PointCoord*.42+vec2(Q*.11,Q*.53)).a;
- float a=C.a*smoothstep(1.,.05,r+(n-.5)*1.3)*exp(-r*2.2)*(.4+1.3*n2);if(Zs<.06)a=min(1.,C.a*1.7)*smoothstep(1.,.10,r); // crisp
- if(a<.004)discard;float f=clamp(dot(C.rgb,uSun),0.,1.);
- vec3 c=uLit*(.30+.55*f*f+1.3*pow(f,14.))+uZen*.42+uHor*.34;a=clamp(a,0.,1.);o=vec4(ok(c,vec3(0.))*a,a);}`;
 const VRIB=HEAD+`layout(location=0)in vec4 aS;layout(location=1)in vec2 aD;uniform mat4 uVP;out vec2 W;out float E;out vec3 P;void main(){W=aD;E=aS.w;P=aS.xyz;gl_Position=uVP*vec4(aS.xyz,1.);gl_Position.z-=.0006*gl_Position.w;}`;
 const FRIB=HEAD+SKYFN+`in vec2 W;in float E;in vec3 P;out vec4 o;uniform sampler2D uTex;uniform vec3 uLit;uniform float uAl;
 void main(){float s=abs(E),f=texture(uTex,vec2(W.x*.33,E*.4+W.y*.05)).b*.6+texture(uTex,vec2(W.x*.9,E*.9)).b*.4;float core=smoothstep(1.,.3,s)*(1.-W.y),ed=smoothstep(.55,.85,s)*smoothstep(1.,.88,s);if(s>1.||W.y>1.)discard;

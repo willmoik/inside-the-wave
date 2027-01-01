@@ -45,12 +45,11 @@ void main(){vec3 V=uEye-P;float D=length(V);V/=D;vec3 n=normalize(N);if(dot(n,V)
  c=mix(uFog,c,exp(-D*uDen));o=vec4(max(c,vec3(0.)),1.);}`;
 // how each one swims: side to side, up and down, wing beat, speed
 const SWIM={dolphin:[0,.26,0,6],fish:[.55,0,0,9],sardine:[.6,0,0,13],shark:[.42,0,0,3],leopard:[.42,0,0,3.2],ray:[0,0,.75,2.6],turtle:[0,0,.80,2.1],rock:[0,0,0,0],coral:[0,0,0,0],kelp:[.10,.07,0,1.1]};
-const M={};let g,ib,prog,use;const CAP=220,buf=new Float32Array(CAP*12);
-function init(gl,program,use_){g=gl;use=use_;prog=program(VS,FS);ib=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,ib);g.bufferData(g.ARRAY_BUFFER,buf,g.DYNAMIC_DRAW)}
-function mesh(k){if(M[k])return M[k];const m=KINDS[k](),vao=g.createVertexArray();g.bindVertexArray(vao);const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,m.v,g.STATIC_DRAW);for(let i=0;i<3;i++){g.enableVertexAttribArray(i);g.vertexAttribPointer(i,3,g.FLOAT,false,36,i*12)}
-  g.bindBuffer(g.ARRAY_BUFFER,ib);for(let i=0;i<3;i++){g.enableVertexAttribArray(3+i);g.vertexAttribPointer(3+i,4,g.FLOAT,false,48,i*16);g.vertexAttribDivisor(3+i,1)}g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,m.i,g.STATIC_DRAW);g.bindVertexArray(null);return M[k]={vao,n:m.i.length}}
+const M={},CAP=220,home=new THREE.Group();let proto;
+function init(){proto=STAGE.material(VS,FS);home.matrixAutoUpdate=false;STAGE.scene.add(home)}
+function mesh(k){if(M[k])return M[k];const m=KINDS[k](),geo=STAGE.packed(new Float32Array(CAP*12),{iA:4,iB:4,iC:4},null,{inst:1,live:1}),inst=geo.buf;STAGE.packed(m.v,{aP:3,aN:3,aC:3},m.i,{on:geo});const mt=STAGE.material(VS,FS),o=STAGE.mesh(geo,mt,1,home);STAGE.set(mt,{uW:SWIM[k],uRoot:k=='kelp'?1:0});o.inst=inst;return M[k]=o}
 // list: [x,y,z,size, yaw,pitch,phase,roll, r,g,b,0]
-function draw(k,list,u){if(!list.length)return;const m=mesh(k),n=Math.min(CAP,list.length);for(let i=0;i<n;i++)buf.set(list[i],i*12);g.bindBuffer(g.ARRAY_BUFFER,ib);g.bufferSubData(g.ARRAY_BUFFER,0,buf,0,n*12);use(prog,{...u,uW:SWIM[k],uRoot:k=='kelp'?1:0});g.bindVertexArray(m.vao);g.drawElementsInstanced(g.TRIANGLES,m.n,g.UNSIGNED_SHORT,0,n);g.bindVertexArray(null)}
+function draw(k,list,u){const o=mesh(k),n=Math.min(CAP,list.length);o.visible=n>0;if(!n)return;for(let i=0;i<n;i++)o.inst.array.set(list[i],i*12);o.inst.needsUpdate=true;o.geometry.instanceCount=n;STAGE.set(o.material,u)}
 /* ---- under the surface ---- */
 const h=(i,k)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x)},FLOOR=-2.7;
 const school=(n,c,R,sp,size,tints,t,k0)=>Array.from({length:n},(_,i)=>{const a=h(i,k0)*6.283+t*sp*(.8+.4*h(i,k0+1)),r=R*(.45+.6*h(i,k0+2)),x=c[0]+Math.cos(a)*r,z=c[2]+Math.sin(a)*r*.7,y=c[1]+(h(i,k0+3)-.5)*c[3]+.12*Math.sin(t*1.1+i),q=tints[i%tints.length];return[x,y,z,size*(.75+.5*h(i,k0+4)),Math.atan2(Math.cos(a)*.7*Math.sign(sp),-Math.sin(a)*Math.sign(sp)),.1*Math.sin(t+i),i*1.7,0,...q,0]});
@@ -65,5 +64,5 @@ const SEA_={
  2:t=>({kelp:stand(17,51,17,6.5,9,[[1,1,1],[1.15,1.05,.8],[.85,.95,.8]],-3.4,-12),rock:bed(13,55,20,FLOOR,1,2.4,[[.34,.32,.26],[.40,.34,.24]]),fish:school(13,[-.6,-1,-4.4,1.6],2.1,.33,.33,[OR],t,61),sardine:school(60,[2.5,.5,-8,1.1],2.8,.42,.24,[[.9,1,.9]],t,71),leopard:[pass(t,[-6,-1.9,-5.2],[6.5,-1.7,-4.2],17,1.6,{at:5,bob:.06})]}),
  3:t=>({rock:bed(6,81,22,FLOOR,.8,1.8,[[.40,.36,.28]]),sardine:school(70,[2.4,-.3,-7.5,1.4],2.6,.5,.24,[[1,1,1]],t,85),ray:[pass(t,[4.5,-1.7,-4.8],[-6,-1.3,-4.2],16,1.7,{at:4.2})],shark:[pass(t,[-10,-.6,-11.5],[11,-.2,-10.5],24,3.3,{at:8})]}),
  4:t=>({sardine:[...school(170,[.4,-.4,-7.2,3],3.3,.62,.30,[[1,1,1],[.85,.95,1.05]],t,91)],shark:[pass(t,[10,-1.6,-12.5],[-11,-1,-11],27,3.4,{at:9})]})};
-function below(kind,t,dolph,u){const L=SEA_[kind](t);if(dolph)DOLPHIN.draw([0,1,2].map(i=>{const q=pass(t,[-6,.5-i*.5,-5.2-i*1.3],[6.5,1.0-i*.35,-4.4-i*1.3],8.5,2.3,{at:3.1-i*.75,bob:.3}),e=.5+.5*Math.sin(t*.9+i*2);return[...q.slice(0,6),t*6.283*(1.0+.12*i)+i*2,q[7],.45+.5*e,.18*Math.sin(t*.7+i),.12*Math.cos(t*.5+i),0]}),{...u,uGhost:0});for(const k in L)draw(k,L[k],u)}
-return{init,draw,below}})();
+function below(kind,t,dolph,u){const L=SEA_[kind](t);home.visible=true;for(const k in M)M[k].visible=false;if(dolph)DOLPHIN.draw([0,1,2].map(i=>{const q=pass(t,[-6,.5-i*.5,-5.2-i*1.3],[6.5,1.0-i*.35,-4.4-i*1.3],8.5,2.3,{at:3.1-i*.75,bob:.3}),e=.5+.5*Math.sin(t*.9+i*2);return[...q.slice(0,6),t*6.283*(1.0+.12*i)+i*2,q[7],.45+.5*e,.18*Math.sin(t*.7+i),.12*Math.cos(t*.5+i),0]}),{...u,uGhost:0});for(const k in L)draw(k,L[k],u)}
+return{init,draw,below,hide(){home.visible=false},kinds:k=>SEA_[k]&&Object.keys(SEA_[k](0)).forEach(mesh)}})();
