@@ -1,6 +1,6 @@
 {
 /* ================= setup ================= */
-const VER='16'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
+const VER='19'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
 const $=i=>document.getElementById(i),cv=$('c');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const norm=a=>{const l=hypot(...a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
@@ -95,8 +95,11 @@ const curve=(w,m)=>Math.sign(w)*(m*abs(w)+(1-m)*w*w);
 let skill=0;const CB=[1.45,2.0],CC=[1.05,1.35],learn=k=>skill=min(1,skill+k);
 const swing_=h=>STEER==1||STEER>2?1.2*curve(wheel(),.45)*lerp(1.12,.86,sm(5,14,(S.v||6)/qs()))*(1+.2*cl(-(S.w||0))):h*(1.25+.35*abs(h)),entry=a=>sm(2,6.5,a[1]*57.3)*sm(-.20,-.36,a[2])*sm(-2,-1.7,a[2])*sm(.7,.45,abs(a[0]));
 const tl_=()=>!!inp.a;
-function step(dt){
-  T+=dt;if(phase!='title')lab+=c0*dt;tPhase+=dt;S.t+=dt;
+// two clocks. PACE slows the sea: the curl, the lip, the water, foam and spray. once you are up, the surfer keeps normal time,
+// so there is more time to see what the wave is doing and no less quickness to answer it
+let PACE=.85;const wk=()=>phase=='drop'?PACE:1;
+function step(dt){const wd=dt*wk();
+  T+=wd;if(phase!='title')lab+=c0*wd;tPhase+=dt;S.t+=dt;S.wt=S.t<.1?0:(S.wt||0)+wd;
   if(phase=='title'||phase=='wait'){
     // floating: you are a piece of the water until the wave takes you
     const near=sm(70,20,S.label-lab);amp=phase=='title'?0:lerp(.5,1,near)*sm(0,3,tPhase);if(S.paddle>.02){const v=S.paddle*(1.9+.9*sin(T*STROKE*2)**2);xc+=v*.41*dt;S.pv=v*.41;S.label+=v*.91*dt;paddleWake(dt)}S.r=rowAt(S.u,S.label-lab);const p=get(S.u,S.r);S.v=0;
@@ -110,11 +113,11 @@ function step(dt){
   if(phase=='over'){ // you have flicked off the back and drift as the wave runs on
     S.r=rowAt(S.u,S.label-lab);if(tPhase<7)S.u-=vp*dt*.55;amp=1;if(tPhase>2.8)after();return}
   // the peak runs up to you first; from then on the wave keeps its own speed and shape
-  const t=S.t;let want=.6,left=99;if(!ride.on){if(S.u<1.9*Hw||t>6.5){ride.on=1;ride.t0=t}}
-  else{const q=t-ride.t0;want=q>wv.len?0:.2;for(const [a,b,h] of wv.plan)if(q>=a&&q<b){want=h;if(h>.6)left=b-q}if(q>wv.len+1)amp=damp(amp,.3,.4,dt)}
-  form=max(form,sm(.1,1.25,t));if(form<1)want=0;hol=damp(hol,want,want>hol?1.5:.95,dt);ride.warn=left<2.4&&S.u<-.4*Hw?1:0;if(ride.warn&&!ride.w1){ride.w1=1;boom(.6)}if(left>5)ride.w1=0;
+  const t=S.t;let want=.6,left=99;if(!ride.on){if(S.u<1.9*Hw||t>6.5){ride.on=1;ride.t0=S.wt}}
+  else{const q=S.wt-ride.t0;want=q>wv.len?0:.2;for(const [a,b,h] of wv.plan)if(q>=a&&q<b){want=h;if(h>.6)left=b-q}if(q>wv.len+1)amp=damp(amp,.3,.4,wd)}
+  form=max(form,sm(.1,1.25,t));if(form<1)want=0;hol=damp(hol,want,want>hol?1.5:.95,wd);ride.warn=left<2.4&&S.u<-.4*Hw?1:0;if(ride.warn&&!ride.w1){ride.w1=1;boom(.6)}if(left>5)ride.w1=0;
   vp=ride.on?damp(vp,wv.peel+cl(SP().hol?(S.u-1.5*Hw)*(S.u<1.5*Hw?1.1:.28)/qs():(S.u-(SP().land?.8:.3)*Hw)*(SP().land?.3:.12),S.idle>(tl_()?1.2:3)?0:(SP().hol?-3.9*qs():SP().land?-2:-1.1)*(1-sm(8,16,S.still||0))+1.8*qs()*sm(11,19,S.still||0),SP().hol?3.2:SP().land?2:1.2),2.5,dt):t<2.2?lerp(2.4*Hw,S.vx+cl((S.u-1.6*Hw)*.6,0,5),sm(.6,2.2,t)):damp(vp,S.vx+cl((S.u-1.6*Hw)*.6,.6,5),4,dt);
-  curlOn=damp(curlOn,1,1.2,dt);xc+=vp*dt;
+  curlOn=damp(curlOn,1,1.2,dt);xc+=vp*wd;
   const f=frame(S.u,S.r),yh=f.p.y/Hw,up=c0*sqrt(max(1-yh*KAP,.10)),uh=S.u/Hw,inTube=tubeAt(S.u);
   S.cy2=yh;S.cy_=S.cy_>.46?(yh<.40?0:S.cy_):(yh>.52?1:S.cy_||0);
   // your weight on the board. Forward: faster, longer turns. Back: slower, tighter turns. Side to side: lean on that rail
@@ -124,7 +127,7 @@ function step(dt){
   // how fast a board comes round, from boards measured under four surfers: cutbacks at 2.25 rad/s for an intermediate up to 3.25 for a tour pro, bottom turns near 1.8 for all
   // only a turn off the top that you hold on to gets this fast. turning up any quicker just sends you over the lip. taps and corrections stay as gentle as they were.
   // the big one off the top needs open face ahead of the curl, which is when surfers use it: close to the curl it would only turn you into the foam
-  S.hold=mag>.7&&S.lean*(S.holdS||0)>=0?(S.hold||0)+dt:max(0,(S.hold||0)-dt*5);S.holdS=Math.sign(S.lean);const full_=S.full_=sm(.14,.42,S.hold)*(S.lean<0?sm(.24,.40,yh)*sm(1.5,2.5,uh):0),quick=lerp(1,S.lean<0&&yh>.26?lerp(CB[0],CB[1],skill)*lerp(.12,1,sm(-2.05,-1.15,S.aim)):1,full_),turn=quick*(1.75+1.75*back-.95*fwd)*sm(1.5,8,S.v+3)*lerp(1,.8,inTube);if(!tl||!STEER)S.aim+=S.lean*turn*dt;
+  S.hold=mag>.7&&S.lean*(S.holdS||0)>=0?(S.hold||0)+dt:max(0,(S.hold||0)-dt*5);S.holdS=Math.sign(S.lean);const full_=S.full_=sm(.14,.42,S.hold)*(S.lean<0?max(sm(.24,.40,yh),sm(-1.1,-1.5,S.th))*sm(1.1,2.0,uh):0),quick=lerp(1,S.lean<0&&yh>.26?lerp(CB[0],CB[1],skill)*lerp(.2,1.3-.3*sm(-.9,-.4,S.aim),sm(-3.0,-2.4,S.aim)):1,full_)*(S.lean>.5&&S.aim<-.5?lerp(1,1.9,sm(-.5,-1.3,S.aim)):1),turn=quick*(1.75+1.75*back-.95*fwd)*sm(1.5,8,S.v+3)*lerp(1,.8,inTube);if(!tl||!STEER)S.aim+=S.lean*turn*dt;
   // you drop pointing at the beach and keep going that way until you swing the board round along the wave
   if(!S.set&&(tl?t>.3&&(inp.h||0)>max(-.26,S.h0*.55):t>.9)){S.set=1;S.setT=t}
   if(S.set&&S.psi<0){const o=S.psi;S.psi=min(0,damp(S.psi,.06,2,dt));S.aim+=S.psi-o}
@@ -138,7 +141,9 @@ function step(dt){
     // a full twist is yours alone: over the lip, or straight at the beach
     const w=wheel(),c=curve(min(1,abs(w))*Math.sign(w),.62),see=yh+S.vs*AHEAD/Hw,hi=lerp(.86,.55,max(inTube,sm(1.3,.4,uh)*sm(.30,.6,hol))),lo=lerp(.10,.15,inTube),room=cl((c>0?hi-see:see-lo)/lerp(.30,.20,inTube),-.35,1),
       drift=(yh<.27?-.16:.16)*inTube*sm(.5,1.4,S.passive||0)*2.4+S.wob*.7*inTube+cl(lerp(lerp(.40,.17,sm(4,10,S.still=abs(w)<.13?(S.still||0)+dt:0)),.28,inTube)-yh,-.3,.3)*lerp(.34,.55,inTube),keep=cl(-S.vs/max(S.v,5)*1.1+drift,-.5,.5),
-      line=(c>0?1.22:1.02)*c*room+keep*(1-min(1,abs(c)*2.2)),raw=(yh>.68&&c<-.12&&(S.vs-=dt*20*abs(c)*sm(.68,.9,yh)),sm(1.10,1.30,abs(w)))*sm(.45,.8,S.full=abs(w)>1.15?(S.full||0)+dt:0);S.aim=damp(S.aim,lerp(line,S.yt,raw),lerp(7,12,min(1,abs(w))),dt)}
+      line=(c>0?1.22:1.02)*c*room+keep*(1-min(1,abs(c)*2.2)),raw=(yh>.68&&c<-.12&&(S.vs-=dt*20*abs(c)*sm(.68,.9,yh)),sm(1.10,1.30,abs(w)))*sm(.45,.8,S.full=abs(w)>1.15?(S.full||0)+dt:0);S.aim=damp(S.aim,lerp(line,S.yt,raw),lerp(7,12,min(1,abs(w))),dt);
+    // keep the phone twisted right over with open face ahead and the board carries on round, back toward the curl. ease it off and you come round again
+    S.bh=w<-.88&&t>2.5&&inTube<.2&&uh>1.0?(S.bh||0)+dt:0;S.bk=cl((S.bk||0)+dt*(S.bh>.22?1.9:w>-.5||uh<.7?-3:0),0,1);if(S.bk>.01)S.aim=lerp(S.aim,damp(S.aim_??S.aim,-2.9,8,dt),S.bk);S.aim_=S.aim}
   else if(tl&&STEER==3&&S.set){
     // turning the phone picks a height on the wave, and the board carves there and settles by itself.
     // a full twist is yours alone: it goes where you point, over the lip or straight at the beach
@@ -149,7 +154,7 @@ function step(dt){
   if(inTube>.25)S.aim=cl(S.aim,-.95,min(.95,(TS[floor(S.r)]-14.7)*.6,tl?(.60-yh)*3.2:9));                 // the ceiling is right there
   else if(yh>.80&&(S.commit<.6||t<4))S.aim=min(S.aim,(.93-yh)*6);                    // the lip turns you unless you commit
   if(hol>.4&&uh<1.4&&(S.commit<.6||t<4))S.aim=min(S.aim,(TS[floor(S.r)]-14.2)*.6);
-  S.aim=cl(S.aim,-2.75,1.5);if(S.set&&yh<.09&&S.aim<0&&S.aim>-1.3&&!(tl&&S.yt<-1.1))S.aim+=(.05-S.aim)*3.2*dt;     // the flats turn you back along the wave
+  S.aim=cl(S.aim,uh>.9?-3.05:-2.75,1.5);if(S.set&&yh<.09&&S.aim<0&&S.aim>-1.3&&!(tl&&S.yt<-1.1))S.aim+=(.05-S.aim)*3.2*dt;     // the flats turn you back along the wave
   // rocking tips the board down the face and back up it, so the rhythm that works is the one the board can follow
   const aim=S.aim-(yh>.76?max(0,nose):nose)*(tl?.58:.46)*(1-(tl?.45:1)*inTube)*sm(1.6,3,t);
   // five points on the board, each at its own depth: nose, tail, both rails and the middle.
@@ -159,7 +164,7 @@ function step(dt){
   S.pt=[dn,dt_,dl,dr];const bury=cl(dn/.10),loose=cl(-dt_/.16),set=cl(max(dl,dr)/.10); // nose buried, tail out of the water, rail set
   let rx=S.vx,ry=S.vs-up,s=hypot(rx,ry)+.01;const wantTh=atan2(sin(aim)*s-up,cos(aim)*s),agree=tl&&STEER>2?0:tl?cl(S.lean*Math.sign(S.om)*sm(.2,.8,abs(S.om)),-1,1):0,rate=(1.6+min(s,16)*.17)*(1+.5*back-.25*fwd)*(1+.35*agree)*lerp(1,S.dth<0&&yh>.26?lerp(tl?1:CC[0],tl?1.25:CC[1],skill):1,full_);
   let d=wantTh-S.th;while(d>PI)d-=2*PI;while(d<-PI)d+=2*PI;S.dth=d;S.om+=(tl?cl(d*9,-rate*1.3,rate*1.3)-S.om:cl(d*6,-rate,rate)-S.om)*min(1,dt*(tl?18:9));S.th+=S.om*dt;
-  const hx=cos(S.th),hy=sin(S.th),al=rx*hx+ry*hy,sd=-rx*hy+ry*hx,grip=46*(1-.45*back*mag)*(tl?(.74+.42*set)*(1-.42*loose):1),lat=cl(-sd*(!tl&&S.lean<0&&S.om<0?11+13*full_:11),-grip,grip);
+  const hx=cos(S.th),hy=sin(S.th),al=rx*hx+ry*hy,sd=-rx*hy+ry*hx,grip=46*(1-.45*back*mag)*(tl?(.74+.42*set)*(1-.42*loose):1),lat=cl(-sd*(!tl&&S.lean<0&&S.om<0?11+13*full_:S.th<-1.2?22:11),-grip,grip);
   const kb=cl(-S.wd)*(1-.75*(S.flow||0)),k=.0215/qs()**2*(1+3.1*kb*kb+.5*kb)*(1-.50*cl(S.wd))*(1+1.5*sm(.12,.02,yh)*(t>3?1:0)+.9*flat+(tl?1.1*sm(5,12,S.still||0)*(1-inTube):0)+2.6*max(0,-agree))*lerp(1,.8,inTube),D=k*al*abs(al)+abs(lat)*(tl&&STEER>2?.011:S.lean<0&&S.om<0&&yh>.2?lerp(.024,.010,full_):.024);
   // a buried nose digs like a brake. A rail set on the side the board is sliding toward catches
   const slip=cl(abs(sd)/1.4)*cl((sd>0?dr:dl)/.07),drag=tl?(bury*bury*5.5*(1-cl(inTube*3))*(S.out>.6?0:1)+slip*(STEER>2?1:2.6)):0;S.trip=tl?max(0,(S.trip||0)+dt*(slip>(STEER>2?.98:.9)&&S.v>7&&t>2&&inTube<.2&&abs(rl)>.2?1:-2)):0;
@@ -173,7 +178,9 @@ function step(dt){
   if(tl&&t>1.6){const sg=nose>.42?1:nose<-.42?-1:0,q=S.ps,tellp=(k,why)=>{S.combo=k>0?S.combo+1:0;S.pump={k,n:S.combo,id:(S.pump?.id||0)+1,at:T,why};stAt=0;if(k>0){pip(S.combo);S.kick=1;S.pumps=(S.pumps||0)+1;for(let i=0;i<16;i++)drops.push({p:add(add(f.pos,f.tx,-hx*.8),f.up,-hy*.8),v:add(add(add([0,0,0],f.n,rnd(1.5,5)),f.up,rnd(-3,3)+S.vs*.3),f.tx,rnd(-6,-1)),s:rnd(.05,.22),a:rnd(.3,.6),t:0,l:rnd(.4,.9),q:random()*60})}};
     if(q&&sg!=q.s){if(!q.paid&&q.n>.4&&q.d>.05&&T-(S.beat_||-9)<3)tellp(-1,q.d<.17?'Slower':q.s>0?'Wait for the drop':'Wait for the climb');S.ps=null}
     if(sg){const z=S.ps||(S.ps={s:sg,w:0,d:0,n:0});z.w+=work*dt;z.d+=dt;z.n=max(z.n,near);if(!z.paid&&z.w>.030&&z.n>.4&&z.d>.05){z.paid=1;if(T-(S.beat_||-9)<2.4)tellp(1,'');S.beat_=T}}}
-  {const h=atan2(S.vs,max(S.vx,.5));const sr=tl?(inp.h||0)*1.4+S.lean*.6:S.lean;if(h>.2&&yh>.36&&t>2&&sr>.3)S.up_=T;if(S.up_&&h<-.12&&sr<-.3&&inTube<.3){if(T-S.up_<1.8&&yh>.30&&S.v>5.5&&S.swg>.22){S.turns++;learn(.06);S.vx+=1.5*qs()*(SP().hol?1:.5);S.turnAt=T;S.kick=max(S.kick||0,.6);slash();for(let i=0;i<34;i++)drops.push({p:add(f.pos,f.tx,rnd(-.8,.2)),v:add(add(add([0,0,0],f.n,rnd(1,4)),f.up,rnd(2,7)),f.tx,rnd(-2,4)),s:rnd(.05,.32),a:rnd(.25,.55),t:0,l:rnd(.5,1.1),q:random()*60})}S.up_=0}}S.top=max(S.top||0,S.v);S.load=damp(S.load||0,cl((abs(lat)-7)/24)*sm(5,12,S.v),14,dt);
+  {const h=atan2(S.vs,max(S.vx,.5));const sr=tl?(inp.h||0)*1.4+S.lean*.6:S.lean;if(h>.2&&yh>.36&&t>2&&sr>.3)S.up_=T;if(S.up_&&h<-.12&&sr<-.3&&inTube<.3){if(T-S.up_<1.8&&yh>.30&&S.v>5.5&&S.swg>.22){S.turns++;learn(.06);S.vx+=1.5*qs()*(SP().hol?1:.5);S.turnAt=T;S.kick=max(S.kick||0,.6);slash();for(let i=0;i<34;i++)drops.push({p:add(f.pos,f.tx,rnd(-.8,.2)),v:add(add(add([0,0,0],f.n,rnd(1,4)),f.up,rnd(2,7)),f.tx,rnd(-2,4)),s:rnd(.05,.32),a:rnd(.25,.55),t:0,l:rnd(.5,1.1),q:random()*60})}S.up_=0}}// all the way back and round again: the foam gives you a push if you wait for it
+  if(t>2&&S.th<-1.75&&!S.rh)S.rh=T;if(S.rh&&S.lean>.2&&S.om>.2){S.vx+=7*dt;S.vs+=3*dt*sm(.3,.0,yh)}if(S.rh&&S.th>-.6){if(T-S.rh<4&&T-S.rh>.25&&inTube<.3){const foam_=uh<1.9;S.vx+=(foam_?4.2:2.6)*qs();S.vs+=foam_?1.2:0;S.rhT=T;S.rhN=(S.rhN||0)+1;S.turns++;learn(.08);S.kick=1;slash();for(let i=0;i<40;i++)drops.push({p:add(f.pos,f.tx,rnd(-.9,.2)),v:add(add(add([0,0,0],f.n,rnd(1,4)),f.up,rnd(1,6)),f.tx,rnd(-5,1)),s:rnd(.03,.28),a:rnd(.25,.6),t:0,l:rnd(.5,1.1),q:random()*60})}S.rh=0}
+  S.top=max(S.top||0,S.v);S.load=damp(S.load||0,cl((abs(lat)-7)/24)*sm(5,12,S.v),14,dt);
   S.flow=cl((S.flow||0)+(work>.08?work*1.5:work*2.2-.16)*dt*near-(1-near)*.5*dt);
   S.vx+=work*(work>0?(tl?4.6+19*S.flow:3.4+11*S.flow)*sm(18.5,13,S.v/qs()):4.6)*near*max(hx,.2)*dt;
   if(tl){const race=cl(inTube*2.2)*sm(.12,.55,fwd);S.vx+=race*sm(19,14,S.v/qs())*3.4*dt;S.vx-=4.2*sm(8,16,S.still||0)*sm(.3,.08,S.flow||0)*(1-inTube)*dt;S.vx-=(cl(inTube*2)*2.2+(t>2.5?2.6:0)*(1-cl(inTube*2)))*sm(.25,.85,cl(-S.wd))*dt}
@@ -181,8 +188,11 @@ function step(dt){
   if(t<1.5)S.vs-=dt*lerp(7,0,t/1.5);                                             // the drop
   // gravity wins over the pull of the lip unless you mean to go over it
   S.vs-=dt*(inTube*max(0,yh-.42)*(tl?80:46)+(hol>.4&&uh<1.5&&S.commit<.6?max(0,15-TS[floor(S.r)])*22:0));S.vx=max(S.vx,-7);S.slide=max(0,abs(sd*11)-grip);
-  S.u+=(S.vx-vp)*dt;S.r=cl(S.r-S.vs*dt/f.ds,2,NP-3);if((t<4||S.commit<.6)&&S.r<CREST+4&&uh>(SP().hol?-1.2:.5)){S.r=CREST+4;S.vs=min(S.vs,0);S.aim=min(S.aim,-.15)}S.v=hypot(S.vx,S.vs);S.g=abs(lat);
-  S.crouch=damp(S.crouch,max(inTube*.95,.22+.45*fwd+.12*back+.5*sm(6,30,abs(lat))),6,dt);
+  S.u+=(S.vx-vp*(t<2.2||!ride.on?1:PACE))*dt;S.r=cl(S.r-S.vs*dt/f.ds,2,NP-3);if((t<4||S.commit<.6)&&S.r<CREST+4&&uh>(SP().hol?-1.2:.5)){S.r=CREST+4;S.vs=min(S.vs,0);S.aim=min(S.aim,-.15)}S.v=hypot(S.vx,S.vs);S.g=abs(lat);
+  // how near the lip is to where his head would be if he stood up. any lip, on any wave
+  {let d=9;if(TS[floor(S.r)]>14.3&&t>1.2){const B=norm(add([0,1,0],f.n,.55)),h1=add(f.pos,B,1.55),h2=add(f.pos,B,1.15);for(const du of [-.7,0,.5])for(let q=rowOf(10.6);q<rowOf(13.7);q+=1.5){const L=get(S.u+du,q);if(L.y<f.pos[1]+.45)continue;const off=(1-sm(-.45,.10,L.q+f.pos[2]))*1.3;for(const h of [h1,h2])d=min(d,off+hypot(du*.6,L.y-h[1],L.q+h[2]))}}
+   const k=sm(1.30,.50,d);S.duck=damp(S.duck||0,k,k>(S.duck||0)?8:1.5,dt)}
+  S.crouch=damp(S.crouch,max(inTube*.95,S.duck*.95,.22+.45*fwd+.12*back+.5*sm(6,30,abs(lat))),6,dt);
   S.tube=damp(S.tube,uh<-.55&&uh>-6&&hol>.4&&inTube>.25?1:0,5,dt);if(S.tube>.5){S.tubeT+=dt;S.best=max(S.best,S.tubeT);S.was=1}else if(S.was&&uh>-.45){S.was=0;wetLens=1;if(S.tubeT>.8){spit();if(S.tubeT>1.5){S.claim=1.25;S.hush=5;S.out=3}S.made=max(S.made,S.tubeT);S.vx+=1.2;learn(.10)}S.tubeT=0}
   // the parts of the sim that hurt
   const tt=TS[floor(S.r)];
@@ -214,7 +224,7 @@ function wetAt(x,y,q,m){const s=sect(x);let c=0,n=s.length,near=m*m;for(let i=0;
   if((ay>y)!=(by>y)&&q<(bx-ax)*(y-ay)/(by-ay)+ax)c^=1;const dx=bx-ax,dy=by-ay,t=cl(((q-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy+1e-9)),ex=ax+dx*t-q,ey=ay+dy*t-y;if(ex*ex+ey*ey<near)return 1}return c}
 // how much of the way from the surfer to the lens is clear, 0 to 1
 function clear_(a,b){const n=9;for(let i=2;i<=n;i++){const t=i/n,p=mix3(a,b,t);if(wetAt(p[0],p[1],-p[2],lerp(.05,.30,t)))return(i-1)/n}return 1}
-const cam={p:[0,2,-60],l:[0,1,0],f:60,roll:0,sh:0};let eyes=0;
+let FOLLOW=/[?&]cam=swing/.test(location.search);const cam={p:[0,2,-60],l:[0,1,0],f:60,roll:0,sh:0};let eyes=0;
 const basis=(e,t,roll)=>{const f=norm(add(t,e,-1));let r=norm(cross(f,[0,1,0])),u=cross(r,f);const c=cos(roll),s=sin(roll);const R=add(r.map(v=>v*c),u,s),U=add(u.map(v=>v*c),r,-s);return{r:R,u:U,b:f.map(v=>-v)}};
 let man=null;
 function camera(dt){
@@ -237,7 +247,14 @@ function camera(dt){
     e=[ce,max(y,flo.y+.55),-q];
     t=[S.u+lerp(6,8,k)*cos(yw),lerp(P[1]*.55+Hw*.27-tk*.35,P[1]+.95,k)+yw*2.2*(1-tk*.6),P[2]+lerp(.9,.25,k)*(1-tk)+6*sin(yw)*.8];sp=lerp(4.5,8,k);fov=(land?62:74)+(calm?0:cl(S.v-9,0,10)*1.1+(S.flow||0)*5)+k*8;roll=calm?0:inp.a?-cl(S.om*.03+S.lean*.045,-.07,.07)*(1-.6*k):-S.lean*.05-S.om*.025;
     if(eyes&&phase=='drop'){const h=lerp(1.45,1.0,S.crouch);e=add(add(P,f.n,h*.75),[0,h*.28,0]);const fw=add(f.tx.map(v=>v*cos(S.aim*.7)),f.up,sin(S.aim*.7)*.7);t=add(add(e,fw,6),[0,lerp(-1.9,-.7,k),0]);sp=16;fov=land?78:88;roll*=2.2}
-    if(S.t<1.4)sp=lerp(1.6,sp,S.t/1.4)}
+    if(S.t<1.4)sp=lerp(1.6,sp,S.t/1.4);
+    // turn back toward the curl and the view comes round behind the board, so you can see the foam and when to turn again
+    const a=cl(S.th+S.om*.20,-2.9,.6),on0=FOLLOW&&phase=='drop'&&S.set&&S.t>1.9&&!eyes&&k<.3?sm(-.78,-1.6,a):0;if(!dt)cam.fw=0;// it follows the board through the turn, then settles looking back along the wave at the foam
+      if(!dt)cam.ret=0;if(cam.fw>.5&&cam.fa<-1.9&&S.om>.35&&!cam.ret)cam.ret=1;if(cam.ret&&(S.om<-.6&&a<-1.0||cam.fw<.03)){cam.ret=0;if(cam.fw<.03)cam.fa=a;else if(cam.fa<-1.25*PI)cam.fa+=2*PI}
+      // coming round again it swings past on the beach side, where no water is in the way
+      const near_=cam.ret&&cam.fa<-2*PI+.55,va=cam.ret?-2*PI+.1:lerp(a,-PI+.12,sm(-1.15,-1.85,a)),on=near_?0:cam.ret?1:on0,fa0=cam.fa??a;cam.fa=cam.fw>.02||cam.ret?fa0+cl(damp(fa0,va,5,dt||1)-fa0,-3.3*(dt||1),3.3*(dt||1)):a;cam.fw=damp(cam.fw||0,on,on>(cam.fw||0)?3.6:2.4,dt||1);
+    if(cam.fw>.01){secs.clear();const g=cam.fw,d=[cos(cam.fa),0,sin(cam.fa)],bw=sm(-1.5,-2.8,cam.fa)*sm(-6.0,-5.2,cam.fa),bk=(land?5.6:6.4),head=add(P,f.n,1.0),e2=add(add(add(P,d,-bk),[0,1,0],lerp(2.6,1.9,bw)),[0,0,-1],1.5*bw);let y=0;while(y<8&&(wetAt(e2[0],e2[1]+y,-e2[2],.6)||clear_(head,[e2[0],e2[1]+y,e2[2]])<1))y+=.25;cam.fy=damp(cam.fy??y,y,y>(cam.fy||0)?10:2.5,dt||1);e2[1]+=cam.fy;
+      const t2=add(add(P,d,2.6),[0,1,0],.75);e=mix3(e,e2,g);t=mix3(t,t2,g);sp=lerp(sp,10,g);fov=lerp(fov,land?64:76,g);roll*=1-g}else cam.fy=0}
   else{const h=sm(0,3.5,tPhase);e=[P[0]-6-2*h,P[1]+2.2+3.6*h,P[2]-1+5*h];t=[P[0]+14,P[1]+.5+1.2*h,P[2]-3-3*h];sp=1.6;fov=land?56:68}
   const snap=dt===0||cam.snap;cam.snap=0;cam.o??=[0,0,0];cam.q??=[0,0,0];for(let i=0;i<3;i++){const a=e[i]-P[i],b=t[i]-P[i];cam.o[i]=snap?a:damp(cam.o[i],a,sp,dt);cam.q[i]=snap?b:damp(cam.q[i],b,sp*1.1,dt);cam.p[i]=cam.b[i]+cam.o[i];cam.l[i]=cam.b[i]+cam.q[i]}
   if(phase=='wait'&&(S.paddle||0)>.02){secs.clear();let up=0;while(up<4&&wetAt(cam.p[0],cam.p[1]+up,-cam.p[2],.45))up+=.15;cam.w=snap?up:damp(cam.w||0,up,up>(cam.w||0)?9:2,dt);cam.p[1]+=cam.w}else cam.w=0;
@@ -245,7 +262,7 @@ function camera(dt){
     if(loose){let n=0;while(n++<14&&wetAt(cam.p[0],cam.p[1],-cam.p[2],.4))cam.p[1]+=.3}
     else if(!(eyes&&phase=='drop')){let best=[0,0,0],ok_=-1;const last=cam.g||[0,0,0];
       // straight behind if it can, else a little higher or further out toward the beach
-      for(const o of [[0,0,0],[.6,0,0],[1.2,-.4,0],[.4,-1.1,0],[1.1,-1.8,0],[2,-1.2,0],[.8,-3,.6],[1.6,-3.6,1.4],[1.0,-4.4,2.8],[2.6,.4,0],[2.8,-2.4,.8]]){const c=clear_(a,add(cam.p,[o[2],o[0],o[1]]));const sc=c-(abs(o[0])+abs(o[1]))*.035-hypot(o[0]-last[0],o[1]-last[1],o[2]-last[2])*.02;if(sc>ok_){ok_=sc;best=o}}
+      for(const o of (cam.fw||0)>.25?[[0,0,0],[.8,0,0],[1.8,0,0]]:[[0,0,0],[.6,0,0],[1.2,-.4,0],[.4,-1.1,0],[1.1,-1.8,0],[2,-1.2,0],[.8,-3,.6],[1.6,-3.6,1.4],[1.0,-4.4,2.8],[2.6,.4,0],[2.8,-2.4,.8]]){const c=clear_(a,add(cam.p,[o[2],o[0],o[1]]));const sc=c-(abs(o[0])+abs(o[1]))*.035-hypot(o[0]-last[0],o[1]-last[1],o[2]-last[2])*.02;if(sc>ok_){ok_=sc;best=o}}
       cam.g=best;cam.h??=[0,0,0];const kk=ok_<.8||hypot(...best)>hypot(...cam.h)?7:2;cam.h=snap?[...best]:cam.h.map((v,i)=>damp(v,best[i],kk,dt));
       const e2=add(cam.p,[cam.h[2],cam.h[0],cam.h[1]]),c=clear_(a,e2);cam.k=snap?c:c<(cam.k??1)?c:min(c,(cam.k??1)+dt*1.6);let m=max(cam.k,.68),up=0;cam.y??=0;while(up<1.6&&wetAt(...(q=>[q[0],q[1]+up,-q[2]])(mix3(a,e2,m)),.14))up+=.2;if(up>=1.6){up=0;while(m>.34&&(q=>wetAt(q[0],q[1],-q[2],.12))(mix3(a,e2,m)))m-=.05}cam.y=snap||up>cam.y?up:damp(cam.y,up,3,dt);e2[1]+=cam.y/m;while(m>.34&&(q=>wetAt(q[0],q[1],-q[2],.08))(mix3(a,e2,m)))m-=.04;cam.p=mix3(a,e2,m);cam.l=mix3(add(a,f.tx,2.5),cam.l,sm(.25,.9,m))}}
   cam.f=snap?fov:damp(cam.f,fov,2.5,dt);cam.roll=damp(cam.roll,roll,6,dt);if(S.kick>.01&&!calm)cam.f+=3.5*S.kick;
@@ -290,7 +307,7 @@ const WT={v:null,a:[0,0,0],B:[0,1,0],g:0,line:0,carve:0,cut:0,open:0,hi:0,rise:0
   WT.hi=max(WT.cut,WT.hi-d*.5);WT.open=damp(WT.open,WT.hi>.35&&(WT.cut<WT.hi*.86||S.om>-1.1)?1:0,WT.hi>.35?7:3,d);
   // climbing out of a bottom turn the legs drive straight and the weight goes to the back foot. dropping in, it sits over the front one
   WT.rise=damp(WT.rise,on&&S.tube<.4?sm(1.0,3.6,S.vs)*sm(1.5,.65,abs(S.om))*sm(.10,.24,f.p.y/Hw)*(1-WT.cut):0,10,d);WT.fall=damp(WT.fall,on&&S.tube<.4?sm(-1.0,-3.5,S.vs)*(1-max(WT.cut,WT.carve)):0,6,d);
-  WT.line=damp(WT.line,on?max(S.tube,cl(S.w)*.9,sm(7,12,S.v)*.72)*(1-max(WT.cut,WT.carve)*.8)*(1-.85*WT.rise):0,5,d)}};
+  WT.line=damp(WT.line,on?max(S.tube,(S.duck||0)*.95,cl(S.w)*.9,sm(7,12,S.v)*.72)*(1-max(WT.cut,WT.carve)*.8)*(1-.85*WT.rise):0,5,d)}};
 const PW={stand:0,low:0,sit:1,prone:0};let bd={};
 function pose(dt){
   if(phase=='under'&&RIG.rag){bd.hip=RIG.limp();bd.box=bd.hip;return}
@@ -367,7 +384,7 @@ function pose(dt){
    shA=(()=>{let a=shAx;if(mc)a=mix3(a,W3(MO.v(mc,4)),wm*max(.72,.95*Zm.cut));if(mp)a=mix3(a,add(R2.map(x=>-x),U,MO.v(mp,4)[1]*.8),wPad*.8);return norm(a)})(),hpA=mc?norm(mix3(hipAx,W3(MO.v(mc,3)),wm*(.45+.20*Zm.cut))):hipAx;
   const rock=x=>.075*(x/.95)**2*(x>0?1.5:.55),foot=(x,z)=>add(add(add(C,F,x),N2,.105+rock(x)),R2,z),fL=foot(.32,-.085),fR=foot(-.42,-.075);if(st>.01){ // hips stay over the board however hard he leans: that is what keeps the legs under him
     const d=add(hip,C,-1),x=dot(d,F),y=dot(d,N2),z=dot(d,R2),lo=lerp(.60,.44,cl(S.crouch)),h=add(add(add(C,F,cl(x,-.17,.06)),N2,cl(y,lo,.86)),R2,cl(z,-.20,.03));hip=mix3(hip,h,st);
-    if(wRide>.01&&phase=='drop'){const c=WT.cut,v=WT.carve,l=WT.line*(1-.6*max(c,v)),t=S.tube,up_=norm(add(mix3(mix3(WT.B,U,.35+.5*t),N2,.30+.25*c),R2,-.30*c*(1-.5*WT.open))),hh=lerp(lerp(lerp(lerp(lerp(.64,.50,l),.46,WT.fall*.8),.64,0),.37,v*(1-.95*WT.rise)),lerp(.36,.46,WT.open),c)+.27*WT.rise-.05*t+.10*(mc?mc[1]-1:0),along=-.10+.03*l+.09*WT.fall-.05*v-.08*WT.rise-.15*c*(1-.5*WT.open);
+    if(wRide>.01&&phase=='drop'){const c=WT.cut,v=WT.carve,l=WT.line*(1-.6*max(c,v)),t=S.tube,up_=norm(add(mix3(mix3(WT.B,U,.35+.5*t),N2,.30+.25*c),R2,-.30*c*(1-.5*WT.open))),hh=lerp(lerp(lerp(lerp(lerp(.64,.50,l),.46,WT.fall*.8),.64,0),.37,v*(1-.95*WT.rise)),lerp(.36,.46,WT.open),c)+.27*WT.rise-.05*t-.17*(S.duck||0)*(1-.6*c)+.10*(mc?mc[1]-1:0),along=-.10+.03*l+.09*WT.fall-.05*v-.08*WT.rise-.15*c*(1-.5*WT.open);
       let p=add(add(C,F,along),N2,.10);p=add(p,up_,hh);p=add(p,R2,-.035-.13*c*(1-.5*WT.open)+.05*v);hip=mix3(hip,p,wRide*.88)}}
   const heel=wRide*(phase=='drop'?cl(WT.line*.9+WT.carve*.35-WT.cut):0);
   const up=norm(add(q.ch,hip,-1)),cu=norm(add(add(up,norm(add(q.nk,q.ch,-1)),.8),U,.3*st));
@@ -378,7 +395,7 @@ function pose(dt){
   const aL=arm(q.hL,q.eL,sL,'L'),aR=arm(q.hR,q.eR,sR,'R');let pu_=norm(add(up,mix3(U,N2,.3),1.1*st)),cu_=cu;if(mc){pu_=norm(mix3(pu_,W3(MO.v(mc,1)),wm*.55));cu_=norm(mix3(cu,W3(MO.v(mc,2)),wm*.66))}
   // the trunk: folded along the board on a fast line, over the toes in a bottom turn, and held upright while the legs lie over in a cutback
   const shape=phase=='drop'?wRide:0,sl=shape*WT.line*(1-max(WT.cut,WT.carve)),sv=shape*WT.carve,sc_=shape*WT.cut;
-  if(shape>.01){const Y=[0,1,0],a=(x,y,z,k=U)=>norm(add(add(k.map(q=>q*y),F,x),R2,z));cu_=norm(mix3(cu_,a(.80,.66,.16),sl*.78));pu_=norm(mix3(pu_,a(.50,.86,.05),sl*.7));
+  if(shape>.01){const Y=[0,1,0],a=(x,y,z,k=U)=>norm(add(add(k.map(q=>q*y),F,x),R2,z));cu_=norm(mix3(cu_,a(.80,.66,.16),sl*.78));pu_=norm(mix3(pu_,a(.50,.86,.05),sl*.7));const dk_=shape*(S.duck||0)*(1-max(WT.cut,WT.carve)*.6);cu_=norm(mix3(cu_,a(.78,.62,.14),dk_*.7));pu_=norm(mix3(pu_,a(.62,.78,.05),dk_*.6));
     cu_=norm(mix3(cu_,a(.60,.62,.50),sv*.75));const ri=shape*WT.rise;cu_=norm(mix3(cu_,a(.16,.97,.16),ri*.6));pu_=norm(mix3(pu_,a(.06,.99,.08),ri*.5));pu_=norm(mix3(pu_,a(.22,.90,.34),sv*.6));
     const ct=norm(add(add(Y.map(q=>q*.95),U,.35),F,lerp(.05,.30,WT.open)));cu_=norm(mix3(cu_,ct,sc_*.72));pu_=norm(mix3(pu_,norm(add(ct,U,.35)),sc_*.6))}
   // arms as the footage has them, over the top of the captured swing
@@ -411,7 +428,7 @@ function meshBody(){const m=RIG.mesh(),geo=STAGE.packed(m.v,{aP:3,aN:3,aJ:4,aW:4
   cloth={uO:[...BODY.colors[5],...['#efe8d8','#a07a50','#efe8d8','#efe8d8'].flatMap(hex)]}}
 // ---- his pictures, and two small views of him from the sun and from straight above, which is where shadows come from
 const SKN={};let SH=null;const SHN=1024;
-async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{SKN[k]=STAGE.picture(i);ok()};i.onerror=no;i.src='assets/'+u+'?v=16'});
+async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{SKN[k]=STAGE.picture(i);ok()};i.onerror=no;i.src='assets/'+u+'?v=19'});
   await Promise.all([img('uSuit','suit.jpg'),img('uSuitN','suit-n.jpg'),img('uSkin','skin.jpg'),img('uHair','hair.webp')]);BODY.bin=Uint8Array.from(atob(BODY.b),c=>c.charCodeAt(0)).buffer;BODY.b='';
   SH={s:STAGE.shadowMap(SHN),u:STAGE.shadowMap(SHN),eye:STAGE.view()}}
 // a flat view of a box around him, looking along -d
@@ -542,7 +559,8 @@ function words(){let t='';const w=(S.label-lab)*3.4/max(3.4,Hw),k=touchy,tl=tilt
   let hot=0;S.hush=max(0,(S.hush||0)-1/60);const hint=(k,s,x)=>{S.hints??={};S.hints[k]=(S.hints[k]||0)+1/60;return S.hints[k]<s?x:''};
   if(phase=='wait'){t=tPhase<2.2&&!inp.down?SP().n:w>(wv.first?60:42)?'':w>30&&!inp.down?'Set coming':w>-1?(inp.down?(w<(wv.first?52:34)?(!inp.a?'':inp.a[2]>-.28?(inp.a[2]<-.12?'More left':'Point left'):inp.a[2]<-1.75?'Too far left':abs(inp.a[0])>.5?'Level out':inp.a[1]*57.3<7?'Nose down':'Hold it'):''):tl?'Thumb down to paddle':k?'Hold to paddle':'Hold Space to paddle'):inp.a?S.miss==3?'Missed. Keep paddling':S.miss==2?'Missed. Point left':S.miss==4?'Missed. Level out':'Missed. Nose down more':'Missed it';hot=w<52&&w>-1&&!!inp.down}
   else if(phase=='drop'){const s=S.t,uh=S.u/Hw;
-    if(S.out>.5)t=S.out>1.6?'You made it!':'Nose up'
+    if(S.rhT&&T-S.rhT<1.8){t='Roundhouse!';hot=1}
+    else if(S.out>.5)t=S.out>1.6?'You made it!':'Nose up'
     else if(tl&&!S.set&&s>.45){t='Swing right';hot=1}
     else if(tl&&S.t>1.5&&yh_()>.90&&uh>.3&&!(S.tubeT>0)){t='Turn left';hot=1}
     else if(tl&&S.low>.12){t='Turn right';hot=1}
@@ -694,18 +712,18 @@ const tilting=()=>TL.on||role=='screen';
 let last=0,ema=.016,msAvg=.016,frames=0;
 function tick(now){requestAnimationFrame(tick);if(role=='board')return;if(!awesome.freeze)pilot();const raw=min(.05,(now-last)/1000||0);last=now;
   // screens refresh evenly even when callbacks do not, so follow the average
-  if(abs(raw-ema)>.02)ema=raw;else ema+=(raw-ema)*.08;const dt=ema;if(!ready||paused){mix(0);return}if(awesome.freeze)return;advance(dt);
+  if(abs(raw-ema)>.02)ema=raw;else ema+=(raw-ema)*.08;const dt=ema;if(!ready||paused){mix(0);return}if(awesome.freeze)return;advance(phase=='drop'?dt:dt*PACE);
   // picture size is settled on the title screen or while the view is dark, never in the middle of a wave
   frames++;msAvg=msAvg*.94+raw*.06;if(awesome.lock)return;
   if((phase=='title'||fade>.97)&&frames>(phase=='title'?26:4)&&msAvg>.0215&&scale>.46){scale=max(.45,scale*cl(.0165/msAvg,.68,.92));frames=0;msAvg=.016;size();try{localStorage.setItem('awe-scale',scale.toFixed(2))}catch(e){}}}
 function advance(dt){
   // time stretches inside the barrel
   slow=damp(slow,phase=='drop'?lerp(1,.58,S.tube):1,3,dt);const run=dt*slow,n=Math.max(1,Math.ceil(run*110));for(let i=0;i<n;i++)step(run/n);
-  for(const p of drops){p.t+=dt*slow;const h=dt*slow;p.v[1]-=7*h;p.v=p.v.map(v=>v*(1-1.1*h));p.p=add(p.p,p.v,h);if(p.sea){if(phase!='title')p.p[2]+=c0*h;p.p[0]-=(phase=='wait'?S.pv||0:vp)*h}else p.p[0]-=vp*.35*h}for(let i=drops.length;i--;)if(drops[i].t>drops[i].l)drops.splice(i,1);if(drops.length>1400)drops.splice(0,drops.length-1400);
+  const sk=slow*wk();for(const p of drops){p.t+=dt*sk;const h=dt*sk;p.v[1]-=7*h;p.v=p.v.map(v=>v*(1-1.1*h));p.p=add(p.p,p.v,h);if(p.sea){if(phase!='title')p.p[2]+=c0*h;p.p[0]-=(phase=='wait'?S.pv||0:vp)*h}else p.p[0]-=vp*.35*h}for(let i=drops.length;i--;)if(drops[i].t>drops[i].l)drops.splice(i,1);if(drops.length>1400)drops.splice(0,drops.length-1400);
   if(trans){trans+=dt;if(trans<.40)fade=max(fade,sm(0,.35,trans));else if(!fresh_){fresh_=1;fade=1;next()}if(trans>.48){fade=sm(1.25,.48,trans);if(trans>1.25){trans=0;fade=0}}}
   if(phase=='under'&&!trans)fade=sm(.20,.02,abs(tPhase-TUMBLE));
   wetLens=damp(wetLens,0,phase=='wait'?1.2:1,dt);awe=damp(awe,phase=='drop'?min(1,.35+.65*S.tube+.3*(S.flow||0)):phase=='over'?.8*sm(4.5,0,tPhase)+.2:phase=='wait'?.15+.3*sm(60,5,S.label-lab):.2,.9,dt);
-  expo=damp(expo,1+.22*S.tube,1.6,dt);SEA.run(T);camera(dt);pose(dt);podStep(dt);if(!awesome.nodraw)draw(dt);else if((awesome.nf=(awesome.nf||0)+1)%4==0)foamStep(dt*4);words();guide();pumps();widget();mix(dt)}
+  expo=damp(expo,1+.22*S.tube,1.6,dt);SEA.run(T);camera(dt);pose(dt);podStep(dt*wk());if(!awesome.nodraw)draw(dt*wk());else if((awesome.nf=(awesome.nf||0)+1)%4==0)foamStep(dt*4*wk());words();guide();pumps();widget();mix(dt)}
 async function boot(){
   try{STAGE.init(cv)}catch(e){$('load').textContent='This needs a browser with WebGL 2.';return}
   try{const pause=()=>new Promise(r=>setTimeout(r,20));
@@ -717,6 +735,6 @@ async function boot(){
     phase='title';ready=true;$('load').hidden=true;$('go').hidden=$('tv').hidden=false;requestAnimationFrame(tick)
   }catch(e){console.error(e);$('load').textContent='Your graphics chip could not start the water. Try another browser.'}}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;$('load').hidden=false;$('load').textContent='The graphics were interrupted. Reload to paddle back out.';$('title').hidden=false;$('title').classList.remove('gone');$('go').hidden=true});
-const awesome=window.awe={get skill(){return skill},set skill(v){skill=v},WT,eye:0,TL,onTilt,flatten,tiltNow,get role(){return role},get inpNow(){return[inp.x,inp.y,inp.down]},get bd(){return bd},RIG,SEA,wet:p=>wetAt(p[0],p[1],-p[2],.01),camok(){const p=cam.p,f=frame(S.u,S.r),a=add(f.pos,f.n,1);secs.clear();return{wet:wetAt(p[0],p[1],-p[2],.02),hid:clear_(a,p)<.99,d:hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])}},poseOf,steer,probe(){const q=new Uint16Array(W*H*4);STAGE.R.readRenderTargetPixels(RT.main,0,0,W,H,q);const f=Float32Array.from(q,THREE.DataUtils.fromHalfFloat);let bad=0,dark=0,x0=W,x1=0,y0=H,y1=0;for(let i=0;i<f.length;i+=4){const s=f[i]+f[i+1]+f[i+2],b=!isFinite(s)||s<-.01||s>3e4,k=s<.012;if(b)bad++;if(k)dark++;if(b||k){const x=(i/4)%W,y=(i/4/W)|0;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}}return{bad,dark,box:bad+dark?[x0,y0,x1,y1]:0,W,H}},drops,next,wipe,wake,big:v=>big=v,set ahead(v){AHEAD=v},set mode(v){STEER=v},get mode(){return STEER},SPOTS,setSpot,again,menu,pass,lineup,start:go_,get lined(){return lined},get done(){return S.done},dolph:v=>{awesomeDolph=v;wv.dolph=v},get spot(){return spot},steerIn,get wv(){return wv},get ride(){return ride},freeze:0,lock:0,S,inp,cam,step,advance,begin,setDay,DAYS,get,startSet,catchIt,get st(){return{phase,tPhase,hol,vp,Hw,amp,lab,xc,T,fade}},set:(o)=>{if('hol'in o)hol=o.hol;if('Hw'in o)Hw=o.Hw;if('phase'in o)phase=o.phase;if('eyes'in o)eyes=o.eyes;if('tPhase'in o)tPhase=o.tPhase}};
+const awesome=window.awe={get pace(){return PACE},set pace(v){PACE=v},set follow(v){FOLLOW=v},get wh(){return wheel()},get skill(){return skill},set skill(v){skill=v},WT,eye:0,TL,onTilt,flatten,tiltNow,get role(){return role},get inpNow(){return[inp.x,inp.y,inp.down]},get bd(){return bd},RIG,SEA,wet:p=>wetAt(p[0],p[1],-p[2],.01),camok(){const p=cam.p,f=frame(S.u,S.r),a=add(f.pos,f.n,1);secs.clear();return{wet:wetAt(p[0],p[1],-p[2],.02),hid:clear_(a,p)<.99,d:hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])}},poseOf,steer,probe(){const q=new Uint16Array(W*H*4);STAGE.R.readRenderTargetPixels(RT.main,0,0,W,H,q);const f=Float32Array.from(q,THREE.DataUtils.fromHalfFloat);let bad=0,dark=0,x0=W,x1=0,y0=H,y1=0;for(let i=0;i<f.length;i+=4){const s=f[i]+f[i+1]+f[i+2],b=!isFinite(s)||s<-.01||s>3e4,k=s<.012;if(b)bad++;if(k)dark++;if(b||k){const x=(i/4)%W,y=(i/4/W)|0;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}}return{bad,dark,box:bad+dark?[x0,y0,x1,y1]:0,W,H}},drops,next,wipe,wake,big:v=>big=v,set ahead(v){AHEAD=v},set mode(v){STEER=v},get mode(){return STEER},SPOTS,setSpot,again,menu,pass,lineup,start:go_,get lined(){return lined},get done(){return S.done},dolph:v=>{awesomeDolph=v;wv.dolph=v},get spot(){return spot},steerIn,get wv(){return wv},get ride(){return ride},freeze:0,lock:0,S,inp,cam,step,advance,begin,setDay,DAYS,get,startSet,catchIt,get st(){return{phase,tPhase,hol,vp,Hw,amp,lab,xc,T,fade}},set:(o)=>{if('hol'in o)hol=o.hol;if('Hw'in o)Hw=o.Hw;if('phase'in o)phase=o.phase;if('eyes'in o)eyes=o.eyes;if('tPhase'in o)tPhase=o.tPhase}};
 boot();
 }
