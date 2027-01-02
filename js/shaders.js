@@ -94,7 +94,7 @@ void main(){
 
 const FWAVE=HEAD+SKYFN+`
 in vec3 P,N;in vec2 L;in vec4 A;in float R,U;out vec4 o;
-uniform vec3 uEye,uAbs,uSca,uBody;uniform float uH,uT,uHol,uAmp,uWet,uForm;uniform sampler2D uTex,uSea,uFm;uniform vec2 uFo;uniform highp sampler2DShadow uSh,uUp;uniform mat4 uSM,uUM;
+uniform vec3 uEye,uAbs,uSca,uBody;uniform float uH,uT,uHol,uAmp,uWet,uForm;uniform sampler2D uTex,uSea,uFm;uniform vec2 uFo;uniform float uMv;uniform highp sampler2DShadow uSh,uUp;uniform mat4 uSM,uUM;
 float his(vec3 p){vec3 q=(uSM*vec4(p,1.)).xyz*.5+.5;if(any(greaterThan(abs(q-.5),vec3(.495))))return 1.;float s=0.;for(int i=0;i<10;i++){float a=float(i)*2.39996,l=sqrt((float(i)+.5)/10.)*.014;s+=texture(uSh,vec3(q.xy+vec2(cos(a),sin(a))*l,q.z-.002));}return s*.1;}
 float near_(vec3 p){vec3 q=(uUM*vec4(p,1.)).xyz*.5+.5;if(any(greaterThan(abs(q-.5),vec3(.44))))return 1.;float s=0.;for(int i=0;i<12;i++){float a=float(i)*2.39996,l=sqrt((float(i)+.5)/12.)*.055;s+=texture(uUp,vec3(q.xy+vec2(cos(a),sin(a))*l,q.z-.01));}return s/12.;}
 void main(){
@@ -105,7 +105,7 @@ void main(){
   vec2 u1=L/16.+uT*vec2(.007,.005),u2=L.yx/vec2(6.4,8.)-uT*vec2(.011,.014),u3=L/2.+uT*vec2(-.03,.024);
   
   vec2 r=mix(texture(uTex,u1).xy,texture(uTex,u1*vec2(1.,.25)+.11).xy,face)-.5;r=r*.62+(mix(texture(uTex,u2.yx+.37).xy,texture(uTex,u2.yx*vec2(2.,.4)).xy,face)-.5)*.44;
-  float dl=exp(-D*.035);r+=(texture(uTex,u3).xy-.5)*.34*dl;{float d2=exp(-D*.13);if(d2>.02){vec2 q=vec2(L.x*.8+L.y*.6,L.y*.8-L.x*.6);r+=((texture(uTex,q/.83+uT*vec2(.05,-.07)).xy-.5)*.42+(texture(uTex,q.yx/.37-uT*vec2(.09,.05)).xy-.5)*.26)*d2*mix(1.,.6,face);}}
+  float dl=exp(-D*.035);r+=(texture(uTex,u3).xy-.5)*.34*dl;{float d2=exp(-D*.13);if(d2>.02){vec2 q=vec2(L.x*.8+L.y*.6,L.y*.8-L.x*.6);r+=((texture(uTex,q/.83+uT*vec2(.05,-.07)).xy-.5)*.42*exp(-uMv*uMv/.034)+(texture(uTex,q.yx/.37-uT*vec2(.09,.05)).xy-.5)*.26*exp(-uMv*uMv/.0068))*d2*mix(1.,.6,face);}}
   // wind chop on two scales, from the same sea the board floats on
   vec2 s1=texture(uSea,L/64.).gb,s2=texture(uSea,vec2(L.x*.8+L.y*.6,L.y*.8-L.x*.6)/17.+.37).gb,s3=texture(uSea,vec2(L.x*.6-L.y*.8,L.y*.6+L.x*.8)/5.3+.11).gb;
   r=r*.60-(s1*1.5*exp(-D*.004)+vec2(s2.x*.8-s2.y*.6,s2.y*.8+s2.x*.6)*2.5*exp(-D*.018)+vec2(s3.x*.6+s3.y*.8,s3.y*.6-s3.x*.8)*2.3*dl)*mix(1.,.55,face);
@@ -140,7 +140,7 @@ void main(){
       c+=uSunC*g*pr*(1.1+F*7.)*smoothstep(1.,.3,fm);}}
   // foam: lace, whitewater and the broken lip
   vec4 f1=texture(uTex,L/8.),f2=texture(uTex,L/vec2(3.2,3.2)+.21),big=texture(uTex,L/64.+.13);
-  vec4 f3=texture(uTex,L/.8+.4);float near=exp(-D*.16);float lace=f1.b*.60+f2.b*.40+(f3.b-.35)*.30*near;
+  vec4 f3=texture(uTex,L/.8+.4);float near=exp(-D*.16);float lace=f1.b*.60+f2.b*.40+(f3.b-.35)*.30*near*exp(-uMv*uMv/.032);
   vec2 fuv=(L-uFo)/128.+.5,fe=abs(fuv-.5);float old=texture(uFm,fuv).r*smoothstep(.5,.42,max(fe.x,fe.y));
   // foam ages: thick white, then lace, then streaks drawn out by the flow
   float str=texture(uTex,L*vec2(1./3.,1./22.)+.6).a;fm=max(fm,old*mix(.52+.42*str,.98,smoothstep(.45,.95,old)));

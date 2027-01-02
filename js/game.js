@@ -1,6 +1,6 @@
 {
 /* ================= setup ================= */
-const VER='23'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
+const VER='24'; // both screens must run the same one: raise it, and ?v= in index.html, with every release
 const $=i=>document.getElementById(i),cv=$('c');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const norm=a=>{const l=hypot(...a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
@@ -132,7 +132,7 @@ function step(dt){const wd=dt*wk();
   else{const q=S.wt-ride.t0;want=q>wv.len?0:.2;for(const [a,b,h] of wv.plan)if(q>=a&&q<b){want=h;if(h>.6)left=b-q}if(q>wv.len+1)amp=damp(amp,.3,.4,wd)}
   form=max(form,sm(.1,1.25,t));if(form<1)want=0;hol=damp(hol,want,want>hol?1.5:.95,wd);ride.warn=left<2.4&&S.u<-.4*Hw?1:0;if(ride.warn&&!ride.w1){ride.w1=1;boom(.6)}if(left>5)ride.w1=0;
   vp=ride.on?damp(vp,wv.peel+cl(SP().hol?(S.u-1.5*Hw)*(S.u<1.5*Hw?1.1:.28)/qs():(S.u-(SP().land?.8:.3)*Hw)*(SP().land?.3:.12),S.idle>(tl_()?1.2:3)?0:(SP().hol?-3.9*qs():SP().land?-2:-1.1)*(1-sm(8,16,S.still||0))+1.8*qs()*sm(11,19,S.still||0),SP().hol?3.2:SP().land?2:1.2),2.5,dt):t<2.2?lerp(2.4*Hw,S.vx+cl((S.u-1.6*Hw)*.6,0,5),sm(.6,2.2,t)):damp(vp,S.vx+cl((S.u-1.6*Hw)*.6,.6,5),4,dt);
-  curlOn=damp(curlOn,1,1.2,dt);xc+=vp*wd;
+  curlOn=damp(curlOn,1,1.2,dt);S.pk=ride.on&&S.t>2.2?damp(S.pk??1,PACE,2.2,dt):1;xc+=vp*S.pk*dt;
   const f=frame(S.u,S.r),yh=f.p.y/Hw,up=c0*sqrt(max(1-yh*KAP,.10)),uh=S.u/Hw,inTube=tubeAt(S.u);
   S.cy2=yh;S.cy_=S.cy_>.46?(yh<.40?0:S.cy_):(yh>.52?1:S.cy_||0);
   // your weight on the board. Forward: faster, longer turns. Back: slower, tighter turns. Side to side: lean on that rail
@@ -204,7 +204,7 @@ function step(dt){const wd=dt*wk();
   if(t<1.5)S.vs-=dt*lerp(7,0,t/1.5);                                             // the drop
   // gravity wins over the pull of the lip unless you mean to go over it
   S.vs-=dt*(inTube*max(0,yh-.42)*(tl?80:46)+(hol>.4&&uh<1.5&&S.commit<.6?max(0,15-TS[floor(S.r)])*22:0));S.vx=max(S.vx,-7);S.slide=max(0,abs(sd*11)-grip);
-  S.u+=(S.vx-vp*(t<2.2||!ride.on?1:PACE))*dt;S.r=cl(S.r-S.vs*dt/f.ds,2,NP-3);if((t<4||S.commit<.6)&&S.r<CREST+4&&uh>(SP().hol?-1.2:.5)){S.r=CREST+4;S.vs=min(S.vs,0);S.aim=min(S.aim,-.15)}S.v=hypot(S.vx,S.vs);S.g=abs(lat);
+  S.u+=(S.vx-vp*(S.pk??1))*dt;S.r=cl(S.r-S.vs*dt/f.ds,2,NP-3);if((t<4||S.commit<.6)&&S.r<CREST+4&&uh>(SP().hol?-1.2:.5)){S.r=CREST+4;S.vs=min(S.vs,0);S.aim=min(S.aim,-.15)}S.v=hypot(S.vx,S.vs);S.g=abs(lat);
   // how near the lip is to where his head would be if he stood up. any lip, on any wave
   {let d=9;if(TS[floor(S.r)]>14.3&&t>1.2){const B=norm(add([0,1,0],f.n,.55)),h1=add(f.pos,B,1.55),h2=add(f.pos,B,1.15);for(const du of [-.7,0,.5])for(let q=rowOf(10.6);q<rowOf(13.7);q+=1.5){const L=get(S.u+du,q);if(L.y<f.pos[1]+.45)continue;const off=(1-sm(-.45,.10,L.q+f.pos[2]))*1.3;for(const h of [h1,h2])d=min(d,off+hypot(du*.6,L.y-h[1],L.q+h[2]))}}
    const k=sm(1.30,.50,d);S.duck=damp(S.duck||0,k,k>(S.duck||0)?8:1.5,dt)}
@@ -464,7 +464,7 @@ function meshBody(){const m=RIG.mesh(),geo=STAGE.packed(m.v,{aP:3,aN:3,aJ:4,aW:4
   cloth={uO:[...BODY.colors[5],...['#efe8d8','#a07a50','#efe8d8','#efe8d8'].flatMap(hex)]}}
 // ---- his pictures, and two small views of him from the sun and from straight above, which is where shadows come from
 const SKN={};let SH=null;const SHN=1024;
-async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{SKN[k]=STAGE.picture(i);ok()};i.onerror=no;i.src='assets/'+u+'?v=23'});
+async function loadSurfer(){const img=(k,u,m)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{SKN[k]=STAGE.picture(i);ok()};i.onerror=no;i.src='assets/'+u+'?v=24'});
   await Promise.all([img('uSuit','suit.jpg'),img('uSuitN','suit-n.jpg'),img('uSkin','skin.jpg'),img('uHair','hair.webp')]);BODY.bin=Uint8Array.from(atob(BODY.b),c=>c.charCodeAt(0)).buffer;BODY.b='';
   SH={s:STAGE.shadowMap(SHN),u:STAGE.shadowMap(SHN),eye:STAGE.view()}}
 // a flat view of a box around him, looking along -d
@@ -481,7 +481,7 @@ function buildScene(){const M=STAGE.material,F=STAGE.FADE,far={depthWrite:false}
   SPRAY.layers(ME);OB.foam=STAGE.mesh(ME.calm.foam,M(VSHELL,FSHELL,{alphaToCoverage:true}),4.5)}
 function draw(dt){
   const a=W/H,vf=a<1?cam.f:cam.f*lerp(1,.92,cl(a-1.4)),b=basis(cam.p,cam.l,cam.roll),e=cam.p,near=.12,far=6000,Pm=persp(vf,a,near,far),V=[b.r[0],b.u[0],b.b[0],0,b.r[1],b.u[1],b.b[1],0,b.r[2],b.u[2],b.b[2],0,-dot(b.r,e),-dot(b.u,e),-dot(b.b,e),1],VP=mul(Pm,V),C3=[...b.r,...b.u,...b.b],ty=Math.tan(vf*PI/360),tan=[ty*a,ty];
-  const com={uSky:skyRT.texture,uTex:tex,uSun:SUN,uSunC:SUNC,uHor:day.hor,uZen:day.zen,uEye:e,uT:T,uH:Hw,uHol:form<1?0:hol,uMix:form<1?form:hol,uForm:sm(.3,1,form),uAmp:amp,uXc:xc%1024,uLab:lab%1024,uCam:C3,uTan:tan,uAbs:day.abs,uSca:day.sca,uBody:day.body};
+  const com={uSky:skyRT.texture,uTex:tex,uSun:SUN,uSunC:SUNC,uHor:day.hor,uZen:day.zen,uEye:e,uT:T,uH:Hw,uHol:form<1?0:hol,uMix:form<1?form:hol,uForm:sm(.3,1,form),uAmp:amp,uXc:xc%1024,uLab:lab%1024,uCam:C3,uTan:tan,uAbs:day.abs,uSca:day.sca,uBody:day.body,uMv:phase=='title'?0:hypot(c0,phase=='drop'?vp:0)*PACE*slow*min(period,1/30)};
   const under=phase=='under'&&tPhase>TUMBLE;SEA.run(T);
   if(!under)foamStep(dt);Object.assign(com,{uSea:SEA.tex,uFm:SEA.foamTex,uFo:SEA.off(xc,lab)});
   Object.assign(com,castHim());
@@ -747,11 +747,15 @@ $('tv').onclick=()=>lineup();
 function pilot(){if(role=='screen')return readBoard();if(TL.on){if(performance.now()-TL.at<400)steerIn(TL.a,TL.v,.03);else unsteer()}}
 const tilting=()=>TL.on||role=='screen';
 let last=0,ema=.016,msAvg=.016,frames=0;
-function tick(now){requestAnimationFrame(tick);if(role=='board')return;if(!awesome.freeze)pilot();const raw=min(.05,(now-last)/1000||0);last=now;
-  // screens refresh evenly even when callbacks do not, so follow the average
-  if(abs(raw-ema)>.02)ema=raw;else ema+=(raw-ema)*.08;const dt=ema;if(!ready||paused){mix(0);return}if(awesome.freeze)return;advance(phase=='drop'?dt:dt*PACE);
+let sheets=SPRAY.LAY,missed=0,period=1/60;function setSheets(n){sheets=n=cl(n,5,SPRAY.LAY);for(const k in ME){const g=ME[k].foam;if(!g)continue;const a=g.attributes.iL;for(let i=0;i<n;i++)a.array[i]=(n-i-.35)/n;a.needsUpdate=true;g.instanceCount=n}}
+const beat=(()=>{const q=[];let per=1/60,err=0;return raw=>{if(!(raw>.002))return raw;if(raw>.095){q.length=0;err=0;missed=missed*.975+.025;return .05}q.push(raw);if(q.length>48)q.shift();if(q.length>5)per=[...q].sort((a,b)=>a-b)[floor(q.length*.3)];
+  period=per;const n=max(1,round(raw/per));missed=missed*.975+(n>1?.025:0);const even=abs(raw-n*per)<per*.3?n*per:raw;err=cl(err+raw-even,-.02,.02);const fix=cl(err*.06,-per*.04,per*.04);err-=fix;return even+fix}})();
+function tick(now){requestAnimationFrame(tick);if(role=='board')return;if(!awesome.freeze)pilot();const raw=min(.1,(now-last)/1000||0);last=now;
+  // a screen shows pictures at an even beat. find the beat, then count how many went by, so a missed one is made up at once and the sea never lags and lurches
+  const dt=beat(raw);if(!ready||paused){mix(0);return}if(awesome.freeze)return;advance(phase=='drop'?dt:dt*PACE);
   // picture size is settled on the title screen or while the view is dark, never in the middle of a wave
   frames++;msAvg=msAvg*.94+raw*.06;if(awesome.lock)return;
+  if(phase=='drop'&&frames%20==0&&sheets>5&&(missed>.07||period>.021))setSheets(sheets-1);
   if((phase=='title'||fade>.97)&&frames>(phase=='title'?26:4)&&msAvg>.0215&&scale>.46){scale=max(.45,scale*cl(.0165/msAvg,.68,.92));frames=0;msAvg=.016;size();try{localStorage.setItem('awe-scale',scale.toFixed(2))}catch(e){}}}
 function advance(dt){
   // time stretches inside the barrel
@@ -772,6 +776,6 @@ async function boot(){
     phase='title';ready=true;$('load').hidden=true;$('go').hidden=$('tv').hidden=false;requestAnimationFrame(tick)
   }catch(e){console.error(e);$('load').textContent='Your graphics chip could not start the water. Try another browser.'}}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;$('load').hidden=false;$('load').textContent='The graphics were interrupted. Reload to paddle back out.';$('title').hidden=false;$('title').classList.remove('gone');$('go').hidden=true});
-const awesome=window.awe={get mir(){return SP().mir},get zoom(){return ZOOM},set zoom(v){ZOOM=v},get az(){return AZ},set az(v){AZ=v},get pace(){return PACE},set pace(v){PACE=v},set follow(v){FOLLOW=v},get wh(){return wheel()},get skill(){return skill},set skill(v){skill=v},WT,eye:0,TL,onTilt,flatten,tiltNow,get role(){return role},get inpNow(){return[inp.x,inp.y,inp.down]},get bd(){return bd},RIG,SEA,wet:p=>wetAt(p[0],p[1],-p[2],.01),camok(){const p=cam.p,f=frame(S.u,S.r),a=add(f.pos,f.n,1);secs.clear();return{wet:wetAt(p[0],p[1],-p[2],.02),hid:clear_(a,p)<.99,d:hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])}},poseOf,steer,probe(){const q=new Uint16Array(W*H*4);STAGE.R.readRenderTargetPixels(RT.main,0,0,W,H,q);const f=Float32Array.from(q,THREE.DataUtils.fromHalfFloat);let bad=0,dark=0,x0=W,x1=0,y0=H,y1=0;for(let i=0;i<f.length;i+=4){const s=f[i]+f[i+1]+f[i+2],b=!isFinite(s)||s<-.01||s>3e4,k=s<.012;if(b)bad++;if(k)dark++;if(b||k){const x=(i/4)%W,y=(i/4/W)|0;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}}return{bad,dark,box:bad+dark?[x0,y0,x1,y1]:0,W,H}},drops,next,wipe,wake,big:v=>big=v,set ahead(v){AHEAD=v},set mode(v){STEER=v},get mode(){return STEER},SPOTS,setSpot,again,menu,pass,lineup,start:go_,get lined(){return lined},get done(){return S.done},dolph:v=>{awesomeDolph=v;wv.dolph=v},get spot(){return spot},steerIn,get wv(){return wv},get ride(){return ride},freeze:0,lock:0,S,inp,cam,step,advance,begin,setDay,DAYS,get,startSet,catchIt,get st(){return{phase,tPhase,hol,vp,Hw,amp,lab,xc,T,fade}},set:(o)=>{if('hol'in o)hol=o.hol;if('Hw'in o)Hw=o.Hw;if('phase'in o)phase=o.phase;if('eyes'in o)eyes=o.eyes;if('tPhase'in o)tPhase=o.tPhase}};
+const awesome=window.awe={setSheets,get smooth(){return{sheets,missed,period}},get mir(){return SP().mir},get zoom(){return ZOOM},set zoom(v){ZOOM=v},get az(){return AZ},set az(v){AZ=v},get pace(){return PACE},set pace(v){PACE=v},set follow(v){FOLLOW=v},get wh(){return wheel()},get skill(){return skill},set skill(v){skill=v},WT,eye:0,TL,onTilt,flatten,tiltNow,get role(){return role},get inpNow(){return[inp.x,inp.y,inp.down]},get bd(){return bd},RIG,SEA,wet:p=>wetAt(p[0],p[1],-p[2],.01),camok(){const p=cam.p,f=frame(S.u,S.r),a=add(f.pos,f.n,1);secs.clear();return{wet:wetAt(p[0],p[1],-p[2],.02),hid:clear_(a,p)<.99,d:hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])}},poseOf,steer,probe(){const q=new Uint16Array(W*H*4);STAGE.R.readRenderTargetPixels(RT.main,0,0,W,H,q);const f=Float32Array.from(q,THREE.DataUtils.fromHalfFloat);let bad=0,dark=0,x0=W,x1=0,y0=H,y1=0;for(let i=0;i<f.length;i+=4){const s=f[i]+f[i+1]+f[i+2],b=!isFinite(s)||s<-.01||s>3e4,k=s<.012;if(b)bad++;if(k)dark++;if(b||k){const x=(i/4)%W,y=(i/4/W)|0;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}}return{bad,dark,box:bad+dark?[x0,y0,x1,y1]:0,W,H}},drops,next,wipe,wake,big:v=>big=v,set ahead(v){AHEAD=v},set mode(v){STEER=v},get mode(){return STEER},SPOTS,setSpot,again,menu,pass,lineup,start:go_,get lined(){return lined},get done(){return S.done},dolph:v=>{awesomeDolph=v;wv.dolph=v},get spot(){return spot},steerIn,get wv(){return wv},get ride(){return ride},freeze:0,lock:0,S,inp,cam,step,advance,begin,setDay,DAYS,get,startSet,catchIt,get st(){return{phase,tPhase,hol,vp,Hw,amp,lab,xc,T,fade}},set:(o)=>{if('hol'in o)hol=o.hol;if('Hw'in o)Hw=o.Hw;if('phase'in o)phase=o.phase;if('eyes'in o)eyes=o.eyes;if('tPhase'in o)tPhase=o.tPhase}};
 boot();
 }
