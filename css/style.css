@@ -61,3 +61,4 @@ h1{font-weight:500;font-size:clamp(40px,10vmin,120px);line-height:1;letter-spaci
 #ctl[data-ph=end] #ckeep,#ctl[data-ph=end] .sm,#ctl[data-ph=pause] #cend [data-do=pass],#ctl[data-ph=pause] #cend [data-do=again]{display:none}#ctl[data-ph=pause] #ckeep{background:var(--foam);color:var(--ink)}
 .tvmode{cursor:none}.tvmode:has(#title:not([hidden])),.tvmode:has(#pause:not([hidden])){cursor:auto}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01ms!important}}
+@media (orientation:landscape) and (max-height:520px){#cue{top:calc(env(safe-area-inset-top) + 52px);padding:6px 16px}#say{font-size:24px;max-width:none;letter-spacing:0}}
